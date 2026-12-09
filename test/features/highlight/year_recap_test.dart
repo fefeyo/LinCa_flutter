@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:linca_otaku_support/core/constants/participation_type.dart';
 import 'package:linca_otaku_support/features/highlight/data/year_recap.dart';
 
 void main() {
@@ -6,7 +7,7 @@ void main() {
       (id: id, title: id, group: group, date: DateTime(year, month, 5));
 
   test(
-      'chronology, tied leaders and future finale use unique shows in the selected year',
+      'chronology, ties and future finale use unique shows in the selected year',
       () {
     final YearRecap recap = YearRecap(<RecapShow>[
       show('upcoming', 12, 'C'),
@@ -29,6 +30,32 @@ void main() {
     expect(recap.peakMonths, isEmpty);
     expect(recap.topGroups, isEmpty);
     expect(recap.peakWeek, isNull);
+    expect(
+        recap.participationMix(<String, ParticipationType?>{}).values.every(
+            (({int count, double? fraction}) p) =>
+                p.count == 0 && p.fraction == null),
+        isTrue);
+  });
+
+  test('mix counts distinct attended shows and includes zero-count modes', () {
+    final YearRecap recap = YearRecap(<RecapShow>[
+      show('a', 1, 'A'),
+      show('a', 1, 'A'),
+      show('b', 2, 'B'),
+      show('c', 3, 'C'),
+      show('future', 12, 'A')
+    ], 2026, DateTime(2026, 6));
+    final Map<ParticipationType, ({int count, double? fraction})> mix =
+        recap.participationMix(<String, ParticipationType?>{
+      'a': ParticipationType.onSite,
+      'b': ParticipationType.onSite,
+      'c': ParticipationType.streaming,
+      'future': ParticipationType.liveViewing,
+    });
+    expect(mix[ParticipationType.onSite], (count: 2, fraction: 2 / 3));
+    expect(mix[ParticipationType.streaming], (count: 1, fraction: 1 / 3));
+    expect(mix[ParticipationType.liveViewing], (count: 0, fraction: 0.0));
+    expect(mix.containsKey(ParticipationType.absent), isFalse);
   });
 
   test('seven inclusive days cross months, count doubles, exclude day eight',

@@ -1,3 +1,5 @@
+import '../../../core/constants/participation_type.dart';
+
 /// Only display fields belong here: no participation memos, seats or photos.
 typedef RecapShow = ({String id, String title, DateTime date, String group});
 
@@ -22,6 +24,27 @@ class YearRecap {
 
   final List<RecapShow> attended = <RecapShow>[];
   final List<RecapShow> upcoming = <RecapShow>[];
+
+  Map<ParticipationType, ({int count, double? fraction})> participationMix(
+      Map<String, ParticipationType?> modeByEvent) {
+    final Map<ParticipationType, int> counts = <ParticipationType, int>{
+      ParticipationType.onSite: 0,
+      ParticipationType.streaming: 0,
+      ParticipationType.liveViewing: 0,
+    };
+    for (final RecapShow show in attended) {
+      final ParticipationType? mode = modeByEvent[show.id];
+      if (mode != null && counts.containsKey(mode)) {
+        counts[mode] = counts[mode]! + 1;
+      }
+    }
+    return counts.map((ParticipationType mode, int n) =>
+        MapEntry<ParticipationType, ({int count, double? fraction})>(mode, (
+          count: n,
+          fraction: attended.isEmpty ? null : n / attended.length
+        )));
+  }
+
   Map<T, int> _counts<T>(Iterable<T> keys) {
     final Map<T, int> counts = <T, int>{};
     for (final T key in keys) {

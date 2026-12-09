@@ -89,13 +89,6 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         int.tryParse(year) ?? 0,
         DateTime.now());
     final List<RecapShow> live = recap.attended;
-    final Set<String> attendedIds = live.map((RecapShow e) => e.id).toSet();
-    int countBy(ParticipationType mode) => state.participations
-        .where((ParticipationInfo p) =>
-            p.participationType == mode && attendedIds.contains(p.eventId))
-        .map((ParticipationInfo p) => p.eventId)
-        .toSet()
-        .length;
     final int page = widget.chapter;
     final bool ticket = page == RecapStory.chapterCount - 1;
     final String locale = Localizations.localeOf(context).toString();
@@ -184,17 +177,26 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         }
       case 6:
         hero = count(live.length);
-        details.addAll(<(String, String)>[
-          (l.participation_on_site, count(countBy(ParticipationType.onSite))),
-          (
-            l.participation_streaming,
-            count(countBy(ParticipationType.streaming))
-          ),
-          (
-            l.participation_live_viewing,
-            count(countBy(ParticipationType.liveViewing))
-          ),
-        ]);
+        final NumberFormat percent = NumberFormat.percentPattern(locale)
+          ..maximumFractionDigits = 1;
+        final Map<String, ParticipationType?> byId =
+            <String, ParticipationType?>{};
+        for (final ParticipationInfo p in state.participations) {
+          byId.putIfAbsent(p.eventId, () => p.participationType);
+        }
+        recap.participationMix(byId).forEach(
+            (ParticipationType mode, ({int count, double? fraction}) part) {
+          final String label = switch (mode) {
+            ParticipationType.onSite => l.participation_on_site,
+            ParticipationType.streaming => l.participation_streaming,
+            ParticipationType.liveViewing => l.participation_live_viewing,
+            ParticipationType.absent =>
+              throw StateError('Not an attendance mode'),
+          };
+          final String share =
+              part.fraction == null ? '—' : percent.format(part.fraction);
+          details.add(('${count(part.count)}  ·  $share', label));
+        });
     }
     const List<ui.Color> colors = <Color>[
       Color(0xff672e68),
