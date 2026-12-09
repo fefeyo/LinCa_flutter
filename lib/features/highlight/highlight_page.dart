@@ -60,7 +60,7 @@ class HighlightPage extends HookConsumerWidget with EventAnalyticsManager {
             currentPage.value = page;
           },
           children: <Widget>[
-            SafeArea(child: YearSelectPage(onNext: onNextPage)),
+            YearSelectPage(onNext: onNextPage),
             for (int chapter = 0; chapter < RecapStory.chapterCount; chapter++)
               RecapStory(
                   chapter: chapter, onBack: onBackPage, onNext: onNextPage),
