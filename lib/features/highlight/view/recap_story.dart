@@ -9,7 +9,9 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/models/linca_event.dart';
-import '../../../core/network/model/group.dart';
+import 'package:fl_chart/fl_chart.dart';
+import '../../../core/network/model/tag.dart';
+import '../../../core/utils/tag_extension.dart';
 import '../../../core/network/providers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/constants/participation_type.dart';
@@ -27,7 +29,7 @@ class RecapStory extends ConsumerStatefulWidget {
       required this.chapter,
       required this.onBack,
       required this.onNext});
-  static const int chapterCount = 7;
+  static const int chapterCount = 6;
   final int chapter;
   final VoidCallback onBack, onNext;
   @override
@@ -97,13 +99,25 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
     final AppLocalizations l = context.l10n;
     String count(int n) => l.encore_events(n);
     final List<int> months = recap.peakMonths;
-    final List<String> groups = recap.topGroups;
-    final ({int count, DateTime end, DateTime start})? week = recap.peakWeek;
+    final Map<String, LincaEvent> events = <String, LincaEvent>{
+      for (final LincaEvent e in state.filteredMyEvents) e.event.id: e,
+    };
+    final Map<String, int> counts = live
+        .map((RecapShow s) => events[s.id]!)
+        .toList()
+        .seriesParticipationCounts;
+    final List<Tag> ranked = (ref.watch(tagControllerProvider).value ?? <Tag>[])
+        .seriesTags
+        .where((Tag t) => (counts[t.slug] ?? 0) > 0)
+        .toList()
+      ..sort((Tag a, Tag b) {
+        final int order = counts[b.slug]!.compareTo(counts[a.slug]!);
+        return order == 0 ? a.order.compareTo(b.order) : order;
+      });
     final RecapShow? last = recap.upcoming.lastOrNull ?? live.lastOrNull;
     final List<String> titles = <String>[
       l.encore_open,
       l.encore_month,
-      l.encore_week,
       l.encore_group,
       l.encore_groups,
       last != null && recap.upcoming.isNotEmpty ? l.encore_plan : l.encore_end,
@@ -127,47 +141,22 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
           }
         }
       case 2:
-        if (week != null) {
-          hero = count(week.count);
-          details
-              .add(('${date(week.start)} — ${date(week.end)}', l.encore_week));
-        }
-      case 3:
-        if (groups.isNotEmpty) {
-          hero = groups.first;
-          details.add((
-            count(recap.groups
-                .firstWhere((MapEntry<String, int> e) => e.key == hero)
-                .value),
-            l.encore_group_basis
-          ));
-          if (groups.length > 1) {
-            details.add((groups.skip(1).join(' · '), l.encore_tied));
-          }
+        if (ranked.isNotEmpty) {
+          final int best = counts[ranked.first.slug]!;
+          hero = ranked.first.name;
+          details.add((count(best), l.encore_group_basis));
+          final String tied = ranked
+              .skip(1)
+              .where((Tag t) => counts[t.slug] == best)
+              .map((Tag t) => t.name)
+              .join(' · ');
+          if (tied.isNotEmpty) details.add((tied, l.encore_tied));
         } else if (live.isNotEmpty) {
           hero = l.encore_unknown;
         }
-      case 4:
+      case 3:
         hero = count(live.length);
-        for (final MapEntry<String, int> entry in recap.groups) {
-          details.add((
-            entry.key.isEmpty ? l.encore_unknown_group : entry.key,
-            count(entry.value)
-          ));
-        }
-        final Set<String> counted =
-            recap.groups.map((MapEntry<String, int> e) => e.key).toSet();
-        final List<String> unseen = (ref.watch(groupControllerProvider).value ??
-                <Group>[])
-            .map((Group g) => g.name.trim())
-            .where((String name) => name.isNotEmpty && !counted.contains(name))
-            .toSet()
-            .toList()
-          ..sort();
-        for (final String name in unseen) {
-          details.add((name, count(0)));
-        }
-      case 5:
+      case 4:
         if (last != null) {
           hero = last.title;
           details.add((
@@ -175,7 +164,7 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
             recap.upcoming.isEmpty ? 'FINALE' : 'UPCOMING'
           ));
         }
-      case 6:
+      case 5:
         hero = count(live.length);
         final NumberFormat percent = NumberFormat.percentPattern(locale)
           ..maximumFractionDigits = 1;
@@ -186,6 +175,7 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         }
         recap.participationMix(byId).forEach(
             (ParticipationType mode, ({int count, double? fraction}) part) {
+          if (part.count == 0 && mode != ParticipationType.onSite) return;
           final String label = switch (mode) {
             ParticipationType.onSite => l.participation_on_site,
             ParticipationType.streaming => l.participation_streaming,
@@ -198,10 +188,16 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
           details.add(('${count(part.count)}  ·  $share', label));
         });
     }
+    final String? cover = events[page == 0
+            ? live.firstOrNull?.id
+            : page == 4
+                ? last?.id
+                : null]
+        ?.event
+        .displayImageUrl;
     const List<ui.Color> colors = <Color>[
       Color(0xff672e68),
       Color(0xff9a385a),
-      Color(0xff51419a),
       Color(0xff973854),
       Color(0xff225f73),
       Color(0xff563780),
@@ -212,6 +208,11 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         end: Alignment.bottomRight,
         colors: <Color>[colors[page], const Color(0xff23152f)]);
     const TextStyle white = TextStyle(color: Colors.white);
+    const LinearGradient foil = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: <Color>[Color(0xff7b345e), Color(0xff31203f), Color(0xff553962)],
+    );
     final Widget content = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
         child: Column(
@@ -230,6 +231,39 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
                       fontSize: 44,
                       height: 1.1,
                       fontWeight: FontWeight.w900)),
+              if ((ticket || page == 3) && ranked.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 20),
+                if (ticket) Text(l.encore_groups, style: white),
+                SizedBox(
+                    height: 134,
+                    child:
+                        Stack(alignment: Alignment.center, children: <Widget>[
+                      PieChart(
+                          PieChartData(
+                              centerSpaceRadius: 36,
+                              sectionsSpace: 2,
+                              sections: <PieChartSectionData>[
+                                for (final Tag tag in ranked)
+                                  PieChartSectionData(
+                                      value: counts[tag.slug]!.toDouble(),
+                                      color: tag.getSeriesColor(context),
+                                      radius: 24,
+                                      showTitle: false)
+                              ]),
+                          duration: Duration.zero),
+                      const Icon(Icons.auto_awesome, color: Color(0xffffdfa9)),
+                    ])),
+                for (final Tag tag in ranked)
+                  Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(children: <Widget>[
+                        Icon(Icons.circle,
+                            size: 12, color: tag.getSeriesColor(context)),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(tag.name, style: white)),
+                        Text(count(counts[tag.slug]!), style: white),
+                      ])),
+              ],
               for (final (String value, String label) in details) ...<Widget>[
                 const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
@@ -243,11 +277,27 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
                 const SizedBox(height: 18),
                 const SizedBox(
                     height: 14, child: CustomPaint(painter: _Perforation())),
+                const SizedBox(height: 8),
+                const Row(children: <Widget>[
+                  Icon(Icons.confirmation_number_outlined,
+                      color: Color(0xffffdfa9)),
+                  Spacer(),
+                  Text('✦   BACKSTAGE PASS   ✦', style: white)
+                ]),
+                const SizedBox(height: 8),
                 Text('ADMIT ONE   /   YEAR IN LIVE   $year', style: white)
               ],
             ]));
     return DecoratedBox(
-        decoration: BoxDecoration(gradient: gradient),
+        decoration: BoxDecoration(
+            gradient: gradient,
+            image: cover == null || cover.isEmpty
+                ? null
+                : DecorationImage(
+                    image: NetworkImage(cover),
+                    fit: BoxFit.cover,
+                    opacity: 0.26,
+                    onError: (_, __) {})),
         child: SafeArea(
             child: Column(children: <Widget>[
           Padding(
@@ -280,7 +330,14 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
                                           key: _ticket,
                                           child: DecoratedBox(
                                               decoration: BoxDecoration(
-                                                  gradient: gradient),
+                                                  color: colors[page],
+                                                  borderRadius:
+                                                      BorderRadius.circular(24),
+                                                  border: Border.all(
+                                                      color: const Color(
+                                                          0xffe7b698),
+                                                      width: 2),
+                                                  gradient: foil),
                                               child: content))
                                       : content))))),
           Padding(
