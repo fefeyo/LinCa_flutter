@@ -9,10 +9,14 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/models/linca_event.dart';
+import '../../../core/network/model/group.dart';
+import '../../../core/network/providers.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/constants/participation_type.dart';
 import '../../../core/network/model/participation_info.dart';
 import '../../../core/utils/context_extension.dart';
 import '../../../core/utils/event_base_extension.dart';
+import '../../../core/utils/linca_event_extension.dart';
 import '../data/highlight_state.dart';
 import '../data/year_recap.dart';
 import '../view_model/highlight_view_model.dart';
@@ -23,6 +27,7 @@ class RecapStory extends ConsumerStatefulWidget {
       required this.chapter,
       required this.onBack,
       required this.onNext});
+  static const int chapterCount = 7;
   final int chapter;
   final VoidCallback onBack, onNext;
   @override
@@ -31,7 +36,6 @@ class RecapStory extends ConsumerStatefulWidget {
 
 class _RecapStoryState extends ConsumerState<RecapStory> {
   final GlobalKey _ticket = GlobalKey();
-  String? _selected;
   bool _sharing = false;
 
   Future<void> _share() async {
@@ -77,7 +81,9 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
             .map((LincaEvent e) => (
                   id: e.event.id,
                   title: e.event.title,
-                  group: e.group.name,
+                  group: e.group.name.trim().isEmpty
+                      ? e.organizerName
+                      : e.group.name,
                   date: e.event.date!.toLocal(),
                 )),
         int.tryParse(year) ?? 0,
@@ -90,184 +96,209 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         .map((ParticipationInfo p) => p.eventId)
         .toSet()
         .length;
-    final RecapShow? pick =
-        live.where((RecapShow e) => e.id == _selected).firstOrNull;
-    final RecapShow? last = recap.upcoming.lastOrNull ?? live.lastOrNull;
+    final int page = widget.chapter;
+    final bool ticket = page == RecapStory.chapterCount - 1;
     final String locale = Localizations.localeOf(context).toString();
-    String showText(RecapShow e) =>
-        '${DateFormat.MMMd(locale).format(e.date)}\n${e.title}';
-    final int chapter = widget.chapter;
-    String mix(String label, ParticipationType mode) =>
-        '$label  ${countBy(mode)}';
-    final bool finalPage = chapter == 2;
-    final String headline = <String>[
-      context.l10n.encore_open,
-      context.l10n.encore_rank,
-      context.l10n.encore_ticket
-    ][chapter];
-    final List<(String, String)> rows = switch (chapter) {
-      0 => <(String, String)>[
+    String date(DateTime d) => DateFormat.MMMd(locale).format(d);
+    String month(int m) => DateFormat.MMMM(locale).format(DateTime(2000, m));
+    final AppLocalizations l = context.l10n;
+    String count(int n) => l.encore_events(n);
+    final List<int> months = recap.peakMonths;
+    final List<String> groups = recap.topGroups;
+    final ({int count, DateTime end, DateTime start})? week = recap.peakWeek;
+    final RecapShow? last = recap.upcoming.lastOrNull ?? live.lastOrNull;
+    final List<String> titles = <String>[
+      l.encore_open,
+      l.encore_month,
+      l.encore_week,
+      l.encore_group,
+      l.encore_groups,
+      last != null && recap.upcoming.isNotEmpty ? l.encore_plan : l.encore_end,
+      l.encore_ticket
+    ];
+    final List<(String, String)> details = <(String, String)>[];
+    String hero = l.encore_none;
+    switch (page) {
+      case 0:
+        if (live.isNotEmpty) {
+          hero = live.first.title;
+          details.add((date(live.first.date), 'OPENING NIGHT'));
+        }
+      case 1:
+        if (months.isNotEmpty) {
+          final int n = recap.monthCounts[months.first]!;
+          hero = month(months.first);
+          details.add((count(n), l.encore_month));
+          if (months.length > 1) {
+            details.add((months.skip(1).map(month).join(' · '), l.encore_tied));
+          }
+        }
+      case 2:
+        if (week != null) {
+          hero = count(week.count);
+          details
+              .add(('${date(week.start)} — ${date(week.end)}', l.encore_week));
+        }
+      case 3:
+        if (groups.isNotEmpty) {
+          hero = groups.first;
+          details.add((
+            count(recap.groups
+                .firstWhere((MapEntry<String, int> e) => e.key == hero)
+                .value),
+            l.encore_group_basis
+          ));
+          if (groups.length > 1) {
+            details.add((groups.skip(1).join(' · '), l.encore_tied));
+          }
+        } else if (live.isNotEmpty) {
+          hero = l.encore_unknown;
+        }
+      case 4:
+        hero = count(live.length);
+        for (final MapEntry<String, int> entry in recap.groups) {
+          details.add((
+            entry.key.isEmpty ? l.encore_unknown_group : entry.key,
+            count(entry.value)
+          ));
+        }
+        final Set<String> counted =
+            recap.groups.map((MapEntry<String, int> e) => e.key).toSet();
+        final List<String> unseen = (ref.watch(groupControllerProvider).value ??
+                <Group>[])
+            .map((Group g) => g.name.trim())
+            .where((String name) => name.isNotEmpty && !counted.contains(name))
+            .toSet()
+            .toList()
+          ..sort();
+        for (final String name in unseen) {
+          details.add((name, count(0)));
+        }
+      case 5:
+        if (last != null) {
+          hero = last.title;
+          details.add((
+            date(last.date),
+            recap.upcoming.isEmpty ? 'FINALE' : 'UPCOMING'
+          ));
+        }
+      case 6:
+        hero = count(live.length);
+        details.addAll(<(String, String)>[
+          (l.participation_on_site, count(countBy(ParticipationType.onSite))),
           (
-            context.l10n.encore_open,
-            live.isEmpty ? context.l10n.encore_none : showText(live.first)
-          ),
-          if (last != null && (live.length != 1 || recap.upcoming.isNotEmpty))
-            (
-              recap.upcoming.isEmpty
-                  ? context.l10n.encore_end
-                  : context.l10n.encore_plan,
-              showText(last)
-            ),
-        ],
-      1 => <(String, String)>[
-          (
-            context.l10n.encore_group,
-            recap.topGroups.isEmpty
-                ? context.l10n.encore_unknown
-                : recap.topGroups.join(' · ')
+            l.participation_streaming,
+            count(countBy(ParticipationType.streaming))
           ),
           (
-            context.l10n.encore_month,
-            recap.peakMonths.isEmpty
-                ? context.l10n.encore_unknown
-                : recap.peakMonths
-                    .map((int m) =>
-                        DateFormat.MMMM(locale).format(DateTime(2000, m)))
-                    .join(' · ')
+            l.participation_live_viewing,
+            count(countBy(ParticipationType.liveViewing))
           ),
-        ],
-      _ => <(String, String)>[
-          (context.l10n.encore_count, '${live.length}'),
-          (
-            'LIVE MIX',
-            <String>[
-              mix(context.l10n.participation_on_site, ParticipationType.onSite),
-              mix(context.l10n.participation_streaming,
-                  ParticipationType.streaming),
-              if (countBy(ParticipationType.liveViewing) > 0)
-                mix(context.l10n.participation_live_viewing,
-                    ParticipationType.liveViewing),
-            ].join('  /  ')
-          ),
-          if (pick != null) ('MY ENCORE', showText(pick)),
-        ],
-    };
-    return ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-        children: <Widget>[
-          Row(children: <Widget>[
-            BackButton(onPressed: widget.onBack),
-            const Spacer(),
-            Text('YEAR IN LIVE   •   0${chapter + 1} / 03')
-          ]),
-          const SizedBox(height: 20),
-          RepaintBoundary(
-              key: _ticket,
-              child: DecoratedBox(
-                  decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(30),
-                      gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: <Color>[
-                            const Color(0xff372649),
-                            <Color>[
-                              const Color(0xff812959),
-                              const Color(0xff43407e),
-                              const Color(0xff843451)
-                            ][chapter]
-                          ])),
-                  child: Padding(
-                      padding: const EdgeInsets.all(26),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Row(children: <Widget>[
-                              const Expanded(
-                                  child: Text('LinCa!   /   LIVE ARCHIVE',
-                                      style: TextStyle(
-                                          color: Color(0xffffd1df),
-                                          letterSpacing: 1.4))),
-                              Icon(
-                                  <IconData>[
-                                    Icons.auto_awesome,
-                                    Icons.favorite_rounded,
-                                    Icons.confirmation_number_rounded
-                                  ][chapter],
-                                  color: const Color(0xffffcbee))
-                            ]),
-                            const SizedBox(height: 22),
-                            Text(year,
-                                style: const TextStyle(
-                                    fontSize: 52,
-                                    height: 1,
-                                    fontWeight: FontWeight.w900,
-                                    color: Color(0xffffe2aa))),
-                            Text(headline,
-                                style: const TextStyle(
-                                    fontSize: 23,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white)),
-                            for (final (String label, String value)
-                                in rows) ...<Widget>[
-                              const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 12),
-                                  child: Divider(color: Colors.white30)),
-                              Text(label,
-                                  style: const TextStyle(
-                                      color: Color(0xffffcbee))),
-                              const SizedBox(height: 4),
-                              Text(value,
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold)),
-                            ],
-                            const SizedBox(height: 20),
-                            const SizedBox(
-                                height: 14,
-                                width: double.infinity,
-                                child: CustomPaint(painter: _Perforation())),
-                            Text(
-                                '✦   ADMIT ONE     /     No. $year-0${chapter + 1}',
-                                style: const TextStyle(
-                                    color: Colors.white70, letterSpacing: 1)),
-                          ])))),
-          const SizedBox(height: 20),
-          if (finalPage) ...<Widget>[
-            if (live.isNotEmpty) ...<Widget>[
-              Text(context.l10n.encore_pick),
-              DropdownButton<String>(
-                  isExpanded: true,
-                  value: pick?.id,
-                  hint: Text(context.l10n.encore_skip),
-                  items: <DropdownMenuItem<String>>[
-                    DropdownMenuItem<String>(
-                        child: Text(context.l10n.encore_skip)),
-                    for (final RecapShow e in live)
-                      DropdownMenuItem<String>(
-                          value: e.id,
-                          child: Text(showText(e).replaceAll('\n', '  '),
-                              overflow: TextOverflow.ellipsis)),
-                  ],
-                  onChanged: _sharing
-                      ? null
-                      : (String? id) => setState(() => _selected = id)),
-            ],
-            Text(context.l10n.encore_foot),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-                onPressed: _sharing ? null : _share,
-                icon: const Icon(Icons.ios_share),
-                label: Text(context.l10n.encore_share)),
-            TextButton(
-                onPressed: () => context.router.pop(),
-                child: Text(context.l10n.highlight_end)),
-          ] else
-            FilledButton(
-                onPressed: widget.onNext,
-                child: Text(context.l10n.common_next)),
         ]);
+    }
+    const List<ui.Color> colors = <Color>[
+      Color(0xff672e68),
+      Color(0xff9a385a),
+      Color(0xff51419a),
+      Color(0xff973854),
+      Color(0xff225f73),
+      Color(0xff563780),
+      Color(0xff782652)
+    ];
+    final LinearGradient gradient = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: <Color>[colors[page], const Color(0xff23152f)]);
+    const TextStyle white = TextStyle(color: Colors.white);
+    final Widget content = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text('✦   LinCa!    /    $year',
+                  style: white.copyWith(letterSpacing: 2)),
+              const SizedBox(height: 32),
+              Text(titles[page],
+                  style: white.copyWith(
+                      fontSize: 23, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Text(hero,
+                  style: const TextStyle(
+                      color: Color(0xffffdfa9),
+                      fontSize: 44,
+                      height: 1.1,
+                      fontWeight: FontWeight.w900)),
+              for (final (String value, String label) in details) ...<Widget>[
+                const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Divider(color: Colors.white30)),
+                Text(label, style: const TextStyle(color: Color(0xffffd7ee))),
+                Text(value,
+                    style: white.copyWith(
+                        fontSize: 23, fontWeight: FontWeight.bold)),
+              ],
+              if (ticket) ...<Widget>[
+                const SizedBox(height: 18),
+                const SizedBox(
+                    height: 14, child: CustomPaint(painter: _Perforation())),
+                Text('ADMIT ONE   /   YEAR IN LIVE   $year', style: white)
+              ],
+            ]));
+    return DecoratedBox(
+        decoration: BoxDecoration(gradient: gradient),
+        child: SafeArea(
+            child: Column(children: <Widget>[
+          Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(children: <Widget>[
+                for (int i = 0; i < RecapStory.chapterCount; i++)
+                  Expanded(
+                      child: Container(
+                          height: 3,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          color: i <= page ? Colors.white : Colors.white30)),
+              ])),
+          Row(children: <Widget>[
+            BackButton(color: Colors.white, onPressed: widget.onBack),
+            const Spacer(),
+            Text('YEAR IN LIVE    ${page + 1} / ${RecapStory.chapterCount}    ',
+                style: white)
+          ]),
+          Expanded(
+              child: LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints constraints) =>
+                      SingleChildScrollView(
+                          child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  minHeight: constraints.maxHeight),
+                              child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: ticket
+                                      ? RepaintBoundary(
+                                          key: _ticket,
+                                          child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                  gradient: gradient),
+                                              child: content))
+                                      : content))))),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (ticket) ...<Widget>[
+                      FilledButton.icon(
+                          onPressed: _sharing ? null : _share,
+                          icon: const Icon(Icons.ios_share),
+                          label: Text(l.encore_share)),
+                      TextButton(
+                          onPressed: () => context.router.pop(),
+                          child: Text(l.highlight_end, style: white))
+                    ] else
+                      FilledButton(
+                          onPressed: widget.onNext, child: Text(l.common_next)),
+                  ]))
+        ])));
   }
 }
 

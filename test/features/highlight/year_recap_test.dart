@@ -20,6 +20,7 @@ void main() {
     expect(recap.upcoming.single.id, 'upcoming');
     expect(recap.topGroups, <String>['A', 'B']);
     expect(recap.peakMonths, <int>[1, 5]);
+    expect(recap.monthCounts[1], 1);
   });
   test('upcoming only has no invented attendance or rankings', () {
     final YearRecap recap =
@@ -27,5 +28,27 @@ void main() {
     expect(recap.attended, isEmpty);
     expect(recap.peakMonths, isEmpty);
     expect(recap.topGroups, isEmpty);
+    expect(recap.peakWeek, isNull);
+  });
+
+  test('seven inclusive days cross months, count doubles, exclude day eight',
+      () {
+    RecapShow dated(String id, int m, int d, String g) =>
+        (id: id, title: id, date: DateTime(2026, m, d), group: g);
+    final YearRecap recap = YearRecap(<RecapShow>[
+      dated('1', 1, 29, 'A'),
+      dated('2', 1, 29, 'A'),
+      dated('3', 2, 4, 'B'),
+      dated('4', 2, 5, ''),
+      dated('future', 12, 2, 'B'),
+    ], 2026, DateTime(2026, 3));
+    expect(recap.peakWeek, (
+      start: DateTime.utc(2026, 1, 29),
+      end: DateTime.utc(2026, 2, 4),
+      count: 3
+    ));
+    expect(Map<String, int>.fromEntries(recap.groups),
+        <String, int>{'A': 2, 'B': 1, '': 1});
+    expect(recap.topGroups, <String>['A']);
   });
 }
