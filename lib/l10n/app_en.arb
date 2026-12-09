@@ -1,4 +1,5 @@
 {
+  "encore_official_only": "This ticket counts official events only.",
   "encore_week": "Your busiest seven days",
   "encore_groups": "Your group breakdown",
   "encore_unknown_group": "Unassigned group",

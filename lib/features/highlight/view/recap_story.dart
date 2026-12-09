@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/models/linca_event.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../core/network/model/tag.dart';
+import '../../../core/network/model/event_base.dart';
 import '../../../core/utils/tag_extension.dart';
 import '../../../core/network/providers.dart';
 import '../../../l10n/app_localizations.dart';
@@ -78,8 +79,11 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
   Widget build(BuildContext context) {
     final HighlightState state = ref.watch(highlightViewModelProvider);
     final String year = state.selectedYear;
+    final int page = widget.chapter;
+    final bool ticket = page == RecapStory.chapterCount - 1;
     final YearRecap recap = YearRecap(
         state.filteredMyEvents
+            .where((LincaEvent e) => !ticket || e.event is OfficialEvent)
             .where(
                 (LincaEvent e) => e.event.date != null && !e.event.isCanceled)
             .map((LincaEvent e) => (
@@ -93,8 +97,6 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         int.tryParse(year) ?? 0,
         DateTime.now());
     final List<RecapShow> live = recap.attended;
-    final int page = widget.chapter;
-    final bool ticket = page == RecapStory.chapterCount - 1;
     final String locale = Localizations.localeOf(context).toString();
     String date(DateTime d) => DateFormat.MMMd(locale).format(d);
     String month(int m) => DateFormat.MMMM(locale).format(DateTime(2000, m));
@@ -118,10 +120,10 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
       });
     final RecapShow? last = recap.upcoming.lastOrNull ?? live.lastOrNull;
     final List<String> titles = <String>[
+      l.highlight_total_title(year),
       l.encore_open,
       l.encore_month,
       l.encore_group,
-      l.encore_groups,
       last != null && recap.upcoming.isNotEmpty ? l.encore_plan : l.encore_end,
       l.encore_ticket
     ];
@@ -130,12 +132,14 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
     String? cover;
     switch (page) {
       case 0:
+        hero = count(live.length);
+      case 1:
         if (live.isNotEmpty) {
           hero = live.first.title;
           cover = events[live.first.id]?.event.displayImageUrl;
           details.add((date(live.first.date), 'OPENING NIGHT'));
         }
-      case 1:
+      case 2:
         if (months.isNotEmpty) {
           final int n = recap.monthCounts[months.first]!;
           hero = month(months.first);
@@ -152,7 +156,7 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
             details.add((months.skip(1).map(month).join(' · '), l.encore_tied));
           }
         }
-      case 2:
+      case 3:
         if (ranked.isNotEmpty) {
           final int best = counts[ranked.first.slug]!;
           hero = ranked.first.name;
@@ -170,8 +174,6 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         } else if (live.isNotEmpty) {
           hero = l.encore_unknown;
         }
-      case 3:
-        hero = count(live.length);
       case 4:
         if (last != null) {
           hero = last.title;
@@ -241,9 +243,43 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
                       fontSize: 44,
                       height: 1.1,
                       fontWeight: FontWeight.w900)),
-              if ((ticket || page == 3) && ranked.isNotEmpty) ...<Widget>[
+              if (page == 0) ...<Widget>[
+                const SizedBox(height: 24),
+                for (final bool official in <bool>[true, false])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: ListTile(
+                      shape: RoundedRectangleBorder(
+                        side: const BorderSide(color: Colors.white30),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      tileColor: Colors.white12,
+                      leading: Icon(official ? Icons.verified : Icons.favorite,
+                          color: official
+                              ? const Color(0xffffdfa9)
+                              : const Color(0xffffa8cf)),
+                      title: Text(
+                          official
+                              ? l.common_official_event
+                              : l.common_original_event,
+                          style: white),
+                      subtitle: Text(official ? 'OFFICIAL' : 'ORIGINAL',
+                          style: const TextStyle(
+                              color: Colors.white70, letterSpacing: 2)),
+                      trailing: Text(
+                          count(live
+                              .where((RecapShow s) =>
+                                  (events[s.id]!.event is OfficialEvent) ==
+                                  official)
+                              .length),
+                          style: white.copyWith(fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+              ],
+              if (ticket) Text(l.encore_official_only, style: white),
+              if (ticket && ranked.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 20),
-                if (ticket) Text(l.encore_groups, style: white),
+                Text(l.encore_groups, style: white),
                 SizedBox(
                     height: 134,
                     child:
