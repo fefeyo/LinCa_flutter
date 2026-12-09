@@ -13,6 +13,7 @@ import 'package:linca_otaku_support/features/highlight/data/highlight_state.dart
 import 'package:linca_otaku_support/features/highlight/view_model/highlight_view_model.dart';
 
 import '../../../core/models/linca_event.dart';
+import '../../../core/constants/participation_type.dart';
 
 class YearSelectPage extends HookConsumerWidget
     with ScreenAnalyticsManager, EventAnalyticsManager {
@@ -30,11 +31,14 @@ class YearSelectPage extends HookConsumerWidget
     final HighlightState state = ref.watch(highlightViewModelProvider);
     final HighlightViewModel viewModel =
         ref.read(highlightViewModelProvider.notifier);
-    final List<LincaEvent> participatedEvents = state.allEvents
-        .where(
-          (LincaEvent event) => state.participations.hasEventId(event.event.id),
-        )
-        .toList();
+    final List<LincaEvent> participatedEvents = state.allEvents.where(
+      (LincaEvent event) {
+        final ParticipationType? type = state.participations
+            .getByEventId(event.event.id)
+            ?.participationType;
+        return type != null && type != ParticipationType.absent;
+      },
+    ).toList();
 
     useEffect(() {
       Future<void>.microtask(() async {
@@ -45,7 +49,11 @@ class YearSelectPage extends HookConsumerWidget
         }
       });
       return null;
-    }, const <Object?>[]);
+    }, <Object?>[
+      viewModel,
+      state.selectedYear,
+      participatedEvents.selectableYears.firstOrNull
+    ]);
 
     return Stack(
       children: <Widget>[

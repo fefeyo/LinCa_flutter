@@ -9,6 +9,7 @@ import 'package:linca_otaku_support/core/utils/event_analytics_manager.dart';
 import 'view/event_count_page.dart';
 import 'view/series_graph_page.dart';
 import 'view/year_select_page.dart';
+import 'view/recap_story.dart';
 
 @RoutePage()
 class HighlightPage extends HookConsumerWidget with EventAnalyticsManager {
@@ -82,6 +83,9 @@ class HighlightPage extends HookConsumerWidget with EventAnalyticsManager {
                   onNext: onNextPage,
                   onBack: onBackPage,
                 ),
+                for (int chapter = 0; chapter < 3; chapter++)
+                  RecapStory(
+                      chapter: chapter, onBack: onBackPage, onNext: onNextPage),
               ],
             ),
           ),

@@ -41,7 +41,8 @@ class HighlightViewModel extends StateNotifier<HighlightState> {
         state.allEvents.where((LincaEvent lincaEvent) {
       final ParticipationInfo? participationInfo =
           state.participations.getByEventId(lincaEvent.event.id);
-      if (participationInfo?.participationType == ParticipationType.absent) {
+      if (participationInfo?.participationType == null ||
+          participationInfo?.participationType == ParticipationType.absent) {
         return false;
       }
       final DateTime? eventDate = lincaEvent.event.date;
