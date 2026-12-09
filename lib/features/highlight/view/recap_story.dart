@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -38,6 +39,7 @@ class RecapStory extends ConsumerStatefulWidget {
 
 class _RecapStoryState extends ConsumerState<RecapStory> {
   final GlobalKey _ticket = GlobalKey();
+  late final int _coverSeed = Random().nextInt(1 << 30);
   bool _sharing = false;
 
   Future<void> _share() async {
@@ -125,16 +127,26 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
     ];
     final List<(String, String)> details = <(String, String)>[];
     String hero = l.encore_none;
+    String? cover;
     switch (page) {
       case 0:
         if (live.isNotEmpty) {
           hero = live.first.title;
+          cover = events[live.first.id]?.event.displayImageUrl;
           details.add((date(live.first.date), 'OPENING NIGHT'));
         }
       case 1:
         if (months.isNotEmpty) {
           final int n = recap.monthCounts[months.first]!;
           hero = month(months.first);
+          final List<String> covers = <String>[
+            for (final RecapShow s in live)
+              if (s.date.month == months.first)
+                events[s.id]!.event.displayImageUrl,
+          ]..removeWhere((String url) => url.trim().isEmpty);
+          if (covers.isNotEmpty) {
+            cover = covers[Random(_coverSeed).nextInt(covers.length)];
+          }
           details.add((count(n), l.encore_month));
           if (months.length > 1) {
             details.add((months.skip(1).map(month).join(' · '), l.encore_tied));
@@ -144,6 +156,10 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         if (ranked.isNotEmpty) {
           final int best = counts[ranked.first.slug]!;
           hero = ranked.first.name;
+          final RecapShow latest = live.lastWhere(
+            (RecapShow s) => events[s.id]!.group.seriesTag == ranked.first.slug,
+          );
+          cover = events[latest.id]!.event.displayImageUrl;
           details.add((count(best), l.encore_group_basis));
           final String tied = ranked
               .skip(1)
@@ -159,6 +175,7 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
       case 4:
         if (last != null) {
           hero = last.title;
+          cover = events[last.id]?.event.displayImageUrl;
           details.add((
             date(last.date),
             recap.upcoming.isEmpty ? 'FINALE' : 'UPCOMING'
@@ -188,13 +205,6 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
           details.add(('${count(part.count)}  ·  $share', label));
         });
     }
-    final String? cover = events[page == 0
-            ? live.firstOrNull?.id
-            : page == 4
-                ? last?.id
-                : null]
-        ?.event
-        .displayImageUrl;
     const List<ui.Color> colors = <Color>[
       Color(0xff672e68),
       Color(0xff9a385a),
