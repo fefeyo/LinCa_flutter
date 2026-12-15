@@ -1,11 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:auto_route/auto_route.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:linca_otaku_support/core/constants/analytics_screen.dart';
-import 'package:linca_otaku_support/core/models/linca_user.dart';
-import 'package:linca_otaku_support/core/network/controller/user_controller.dart';
 import 'package:linca_otaku_support/core/network/model/linca_badge.dart';
 import 'package:linca_otaku_support/core/network/providers.dart';
 import 'package:linca_otaku_support/core/utils/context_extension.dart';
@@ -25,22 +22,16 @@ class AcquiredBadgePage extends HookConsumerWidget with ScreenAnalyticsManager {
   Widget build(BuildContext context, WidgetRef ref) {
     logScreen(AnalyticsScreen.acquiredBadgeList);
 
-    final LincaUser? lincaUser = ref.watch(userControllerProvider).value;
-    final UserController userController =
-        ref.read(userControllerProvider.notifier);
+    final AsyncValue<Set<String>> ids = ref.watch(acquiredBadgeIdsProvider);
+    final List<LincaBadge> earned = (ref.watch(badgeControllerProvider).value ??
+            <LincaBadge>[])
+        .where((LincaBadge b) => ids.asData?.value.contains(b.slug) == true)
+        .toList()
+      ..sort((LincaBadge a, LincaBadge b) => a.order.compareTo(b.order));
     final List<LincaBadge?> acquiredBadges = <LincaBadge?>[
       if (selectable) null,
-      ...lincaUser?.acquiredBadges ?? <LincaBadge>[],
+      ...earned,
     ];
-    final bool needEmptyView = acquiredBadges.isEmpty && !selectable;
-
-    useEffect(() {
-      Future<void>.microtask(() {
-        userController.updateAcquiredBadges();
-      });
-
-      return null;
-    }, const <Object?>[]);
 
     return Scaffold(
       appBar: AppBar(
@@ -51,13 +42,18 @@ class AcquiredBadgePage extends HookConsumerWidget with ScreenAnalyticsManager {
           style: context.textTheme.titleMedium,
         ),
       ),
-      body: needEmptyView
+      body: ids.isLoading || ids.hasError || acquiredBadges.isEmpty
           ? Center(
-              child: Text(
-                context.l10n.badge_list_empty_title,
-                style: context.textTheme.titleMedium,
-              ),
-            )
+              child: ids.hasError
+                  ? IconButton(
+                      icon: const Icon(Icons.refresh),
+                      tooltip: MaterialLocalizations.of(context)
+                          .refreshIndicatorSemanticLabel,
+                      onPressed: () => ref.invalidate(acquiredBadgeIdsProvider))
+                  : ids.isLoading
+                      ? const CircularProgressIndicator()
+                      : Text(context.l10n.badge_list_empty_title,
+                          style: context.textTheme.titleMedium))
           : Padding(
               padding: const EdgeInsets.all(16),
               child: GridView.builder(

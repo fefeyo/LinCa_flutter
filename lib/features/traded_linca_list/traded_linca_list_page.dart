@@ -31,17 +31,21 @@ class TradedLincaListPage extends HookConsumerWidget
         ref.watch(tradedLincaListViewModelProvider);
     final UserController userController =
         ref.read(userControllerProvider.notifier);
-    final ValueNotifier<bool> isLoading = useState(true);
+    final ValueNotifier<int> attempt = useState(0);
+    final AsyncSnapshot<void> refresh = useFuture(useMemoized(
+      () => Future<void>.microtask(userController.updateFriends),
+      <Object>[userController, attempt.value],
+    ));
 
-    useEffect(() {
-      Future<void>.microtask(() async {
-        await userController.updateFriends();
-        isLoading.value = false;
-      });
-
-      return null;
-    }, const <Object?>[]);
-
+    final Widget? error = refresh.hasError
+        ? Center(
+            child: IconButton(
+            tooltip:
+                MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
+            icon: const Icon(Icons.refresh),
+            onPressed: () => attempt.value++,
+          ))
+        : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -49,10 +53,8 @@ class TradedLincaListPage extends HookConsumerWidget
           style: context.textTheme.titleMedium,
         ),
       ),
-      body: isLoading.value
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
+      body: refresh.connectionState != ConnectionState.done || error != null
+          ? error ?? const Center(child: CircularProgressIndicator())
           : state.friends.isNotEmpty
               ? Padding(
                   padding: const EdgeInsets.symmetric(

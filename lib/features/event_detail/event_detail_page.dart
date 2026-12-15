@@ -14,7 +14,6 @@ import 'package:linca_otaku_support/core/models/linca_user.dart';
 import 'package:linca_otaku_support/core/network/controller/participation_controller.dart';
 import 'package:linca_otaku_support/core/network/controller/user_controller.dart';
 import 'package:linca_otaku_support/core/network/model/event_base.dart';
-import 'package:linca_otaku_support/core/network/model/linca_badge.dart';
 import 'package:linca_otaku_support/core/network/model/participation_info.dart';
 import 'package:linca_otaku_support/core/router/app_router.gr.dart';
 import 'package:linca_otaku_support/core/utils/coach_manager.dart';
@@ -74,12 +73,13 @@ class EventDetailPage extends HookConsumerWidget
     final UserController userController =
         ref.read(userControllerProvider.notifier);
     final bool isToday = lincaEvent.event.date?.isToday == true;
-    final bool isCheckInAvailable =
-        lincaEvent.event.displayCheckInId.isNotEmpty;
-    final bool isAlreadyCheckedIn = lincaUser?.acquiredBadges.any(
-            (LincaBadge badge) =>
-                badge.id == lincaEvent.event.displayCheckInId) ??
-        false;
+    final String badgeId = lincaEvent.event.displayCheckInId;
+    final bool showCheckIn = isToday &&
+        lincaEvent.event is OfficialEvent &&
+        badgeId.isNotEmpty &&
+        participationInfo != null;
+    final AsyncValue<bool>? checkIn =
+        showCheckIn ? ref.watch(checkInProvider(badgeId)) : null;
     final bool isMyEvent = lincaEvent.event is UnOfficialEvent &&
         (lincaEvent.event as UnOfficialEvent).createdBy == lincaUser?.user.id;
     final GlobalKey<State<StatefulWidget>> participationAreaKey =
@@ -246,14 +246,20 @@ class EventDetailPage extends HookConsumerWidget
                         style: context.textTheme.titleMedium,
                       ),
                       _buildVenueAreaIfNeeded(context),
-                      if (isToday &&
-                          lincaEvent.event is OfficialEvent &&
-                          isCheckInAvailable &&
-                          participationInfo != null)
-                        ..._buildCheckInButtonIfNeeded(
+                      if (checkIn != null)
+                        if (checkIn.hasError)
+                          IconButton(
+                            icon: const Icon(Icons.refresh),
+                            tooltip: context.l10n.check_in,
+                            onPressed: () =>
+                                ref.invalidate(checkInProvider(badgeId)),
+                          )
+                        else
+                          ..._buildCheckInButtonIfNeeded(
                             context: context,
                             onClick: () => viewModel.checkLocation(lincaEvent),
-                            isAlreadyCheckedIn: isAlreadyCheckedIn),
+                            isAlreadyCheckedIn: checkIn.asData?.value ?? true,
+                          ),
                       ..._buildUrlAreaIfNeeded(context: context),
                       ..._buildDescriptionAreaIfNeeded(context: context),
                       ..._buildEventCodeAreaIfNeeded(context: context),
