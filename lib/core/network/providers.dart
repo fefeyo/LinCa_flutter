@@ -53,6 +53,15 @@ final AsyncNotifierProvider<BadgeController, List<LincaBadge>>
     AsyncNotifierProvider<BadgeController, List<LincaBadge>>(
         BadgeController.new);
 
+// Only the badge picker/list needs the complete collection.
+final AutoDisposeFutureProvider<Set<String>> acquiredBadgeIdsProvider =
+    FutureProvider.autoDispose<Set<String>>(
+        (Ref ref) => ref.watch(badgeRepositoryProvider).acquiredBadgeIds());
+
+final AutoDisposeStreamProviderFamily<bool, String> checkInProvider =
+    StreamProvider.autoDispose.family<bool, String>((Ref ref, String id) =>
+        ref.watch(badgeRepositoryProvider).watchCheckIn(id));
+
 final Provider<EventRepository> eventRepositoryProvider =
     Provider<EventRepository>(
   (Ref ref) => EventRepository(

@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -200,7 +199,7 @@ class SeriesGraphPage extends HookConsumerWidget
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: () => context.router.pop(),
+                    onPressed: onNext,
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
@@ -208,7 +207,7 @@ class SeriesGraphPage extends HookConsumerWidget
                       ),
                     ),
                     child: Text(
-                      context.l10n.highlight_end,
+                      context.l10n.common_next,
                       style: context.textTheme.titleMedium?.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,

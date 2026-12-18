@@ -24,28 +24,29 @@ class BadgeRepository extends FirestoreRepository<LincaBadge> {
         fromJson: (Map<String, dynamic> json) => LincaBadge.fromJson(json),
       );
 
-  Future<List<String>> acuqiredBadgeIds() async {
-    if (uid == null) <String>[];
+  CollectionReference<Map<String, dynamic>> get _acquired => fireStore
+      .collection(AppConstants.userCollectionPath)
+      .doc(uid)
+      .collection(AppConstants.badgeCollectionPath);
 
-    final QuerySnapshot<Map<String, dynamic>> result = await fireStore
-        .collection(AppConstants.userCollectionPath)
-        .doc(uid)
-        .collection(AppConstants.badgeCollectionPath)
-        .get();
+  Future<Set<String>> acquiredBadgeIds() async {
+    if (uid == null) return <String>{};
+    final QuerySnapshot<Map<String, dynamic>> result = await _acquired.get();
     return result.docs
         .map((DocumentSnapshot<Map<String, dynamic>> doc) => doc.id)
-        .toList();
+        .toSet();
+  }
+
+  Stream<bool> watchCheckIn(String badgeId) {
+    if (uid == null || badgeId.isEmpty) return Stream<bool>.value(false);
+    return _acquired.doc(badgeId).snapshots().map(
+          (DocumentSnapshot<Map<String, dynamic>> doc) => doc.exists,
+        );
   }
 
   Future<void> acquireBadge(String badgeId) async {
-    if (uid == null) <String>[];
-
-    final DocumentReference<Map<String, dynamic>> document = fireStore
-        .collection('users')
-        .doc(uid)
-        .collection('badges')
-        .doc(badgeId);
-    document.set(<String, dynamic>{
+    if (uid == null || badgeId.isEmpty) return;
+    await _acquired.doc(badgeId).set(<String, dynamic>{
       'achievedAt': FieldValue.serverTimestamp(),
     });
   }
