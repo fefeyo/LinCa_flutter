@@ -41,9 +41,6 @@ class UserController extends LincaController<LincaUser> {
         ref.read(groupControllerProvider).value ?? <Group>[];
     final List<LincaBadge> badges =
         ref.read(badgeControllerProvider).value ?? <LincaBadge>[];
-    final List<String> acquiredBadgeIds =
-        await badgeRepository.acuqiredBadgeIds();
-    final List<User> friends = await friendRepository.fetch();
     final FavoriteBadges favoriteBadges = FavoriteBadges(
       badge01: badges.firstWhereOrNull(
           (LincaBadge badge) => badge.slug == user.favoriteBadges[0]),
@@ -61,11 +58,6 @@ class UserController extends LincaController<LincaUser> {
           .whereType<Group>()
           .toList(),
       favoriteBadges: favoriteBadges,
-      acquiredBadges: badges
-          .where((LincaBadge badge) => acquiredBadgeIds.contains(badge.slug))
-          .sorted((LincaBadge a, LincaBadge b) => a.order.compareTo(b.order))
-          .toList(),
-      friends: friends,
     );
   }
 
@@ -129,46 +121,15 @@ class UserController extends LincaController<LincaUser> {
         const LincaUser());
   }
 
-  Future<void> updateAcquiredBadges() async {
-    // バッジ一覧と取得済みバッジIDを取得
-    final List<LincaBadge> allBadges = await badgeRepository.get();
-    final List<String> acquiredBadgeIds =
-        await badgeRepository.acuqiredBadgeIds();
-
-    // 取得済みバッジを抽出
-    final List<LincaBadge> acquiredBadges = allBadges
-        .where((LincaBadge badge) => acquiredBadgeIds.contains(badge.slug))
-        .sorted((LincaBadge a, LincaBadge b) => a.order.compareTo(b.order))
-        .toList();
-
-    // 現在の状態が null の場合は何もしない
-    if (state.value == null) return;
-
-    // 状態を更新
-    state = AsyncValue<LincaUser>.data(
-      state.value!.copyWith(acquiredBadges: acquiredBadges),
-    );
-  }
-
   Future<void> updateFriends() async {
-    final List<User> friends = await friendRepository.fetch();
+    final FriendRepository repository = friendRepository;
+    final List<User> friends = await repository.fetch();
+    if (repository.uid != uid || state.value == null) return;
     state = AsyncValue<LincaUser>.data(
       state.value!.copyWith(friends: friends),
     );
   }
 
-  Future<void> acquireBadge(String badgeId) async {
-    await badgeRepository.acquireBadge(badgeId);
-    final List<LincaBadge> acquiredBadges =
-        List<LincaBadge>.of(state.value?.acquiredBadges ?? <LincaBadge>[]);
-    final List<LincaBadge> badges = await badgeRepository.get();
-    final LincaBadge? addedBadge =
-        badges.firstWhereOrNull((LincaBadge badge) => badge.id == badgeId);
-    if (addedBadge != null) {
-      acquiredBadges.add(addedBadge);
-      state = AsyncValue<LincaUser>.data(
-        state.value!.copyWith(acquiredBadges: acquiredBadges),
-      );
-    }
-  }
+  Future<void> acquireBadge(String badgeId) =>
+      badgeRepository.acquireBadge(badgeId);
 }

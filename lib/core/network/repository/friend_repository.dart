@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:linca_otaku_support/core/constants/app_constants.dart';
 import 'package:linca_otaku_support/core/network/repository/firestore_repository.dart';
@@ -37,104 +38,44 @@ class FriendRepository extends FirestoreRepository<User> {
   }
 
   @override
-  Future<List<User>> fetch() async {
-    if (uid == null) return <User>[];
-    final QuerySnapshot<Map<String, dynamic>> cacheUidSnapshot = await fireStore
-        .collection(AppConstants.userCollectionPath)
-        .doc(uid)
-        .collection(AppConstants.friendCollectionPath)
-        .get(const GetOptions(source: Source.cache));
-
-    final List<String> cacheUidResult = cacheUidSnapshot.docs
-        .map((QueryDocumentSnapshot<Map<String, dynamic>> doc) => doc.id)
-        .toList();
-
-    final List<String> friendUids = <String>[
-      ...cacheUidResult,
-    ];
-
-    try {
-      final QuerySnapshot<Map<String, dynamic>> serverUidSnapshot =
-          await fireStore
-              .collection(AppConstants.userCollectionPath)
-              .doc(uid)
-              .collection(AppConstants.friendCollectionPath)
-              .get();
-
-      final List<String> serverUidResult = serverUidSnapshot.docs
-          .map((QueryDocumentSnapshot<Map<String, dynamic>> doc) => doc.id)
-          .toList();
-      friendUids.addAll(serverUidResult);
-      preferences.updateLastUpdatedAt(
-          AppConstants.friendLastFetchedAtKey, DateTime.now());
-    } catch (e) {
-      return <User>[];
-    }
-
-    if (friendUids.isEmpty) return <User>[];
-
-    final Query<Map<String, dynamic>> userQuery = fireStore
-        .collection(AppConstants.userCollectionPath)
-        .where(FieldPath.documentId, whereIn: friendUids);
-
-    final QuerySnapshot<Map<String, dynamic>> cacheUserSnapshot =
-        await userQuery.get(const GetOptions(source: Source.cache));
-
-    final List<User> cacheUserResult = cacheUserSnapshot.docs
-        .map((QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
-            User.fromJson(doc.data()).copyWith(id: doc.id))
-        .toList();
-
-    final List<String> noUserDataFriendUids = friendUids
-        .where(
-            (String uid) => !cacheUserResult.any((User user) => user.id == uid))
-        .toList();
-
-    final List<User> friends = <User>[...cacheUserResult];
-
-    if (noUserDataFriendUids.isNotEmpty) {
-      final QuerySnapshot<Map<String, dynamic>> serverUserSnapshot =
-          await fireStore
-              .collection(AppConstants.userCollectionPath)
-              .where(FieldPath.documentId, whereIn: noUserDataFriendUids)
-              .get();
-
-      final List<User> serverUserResult = serverUserSnapshot.docs
-          .map((QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
-              User.fromJson(doc.data()).copyWith(id: doc.id))
-          .toList();
-      friends.addAll(serverUserResult);
-    }
-
-    return friends;
-  }
+  Future<List<User>> fetch() => _load(cacheOnly: false);
 
   @override
-  Future<List<User>> get() async {
+  Future<List<User>> get() => _load(cacheOnly: true);
+
+  Future<List<User>> _load({required bool cacheOnly}) async {
     if (uid == null) return <User>[];
-
-    final QuerySnapshot<Map<String, dynamic>> cacheUidSnapshot = await fireStore
-        .collection(AppConstants.userCollectionPath)
-        .doc(uid)
-        .collection(AppConstants.friendCollectionPath)
-        .get(const GetOptions(source: Source.cache));
-
-    final List<String> cacheUidResult = cacheUidSnapshot.docs
+    const GetOptions cache = GetOptions(source: Source.cache);
+    final CollectionReference<Map<String, dynamic>> users =
+        fireStore.collection(AppConstants.userCollectionPath);
+    final CollectionReference<Map<String, dynamic>> links =
+        users.doc(uid).collection(AppConstants.friendCollectionPath);
+    // A complete snapshot replaces membership. Unioning it with the cache
+    // can resurrect removed friends and duplicate IDs in whereIn.
+    final QuerySnapshot<Map<String, dynamic>> snapshot =
+        cacheOnly ? await links.get(cache) : await links.get();
+    final List<String> ids = snapshot.docs
         .map((QueryDocumentSnapshot<Map<String, dynamic>> doc) => doc.id)
         .toList();
+    final Map<String, User> profiles = <String, User>{};
 
-    if (cacheUidResult.isEmpty) return <User>[];
+    Future<void> readProfiles(List<String> batch, GetOptions options) async {
+      final QuerySnapshot<Map<String, dynamic>> result =
+          await users.where(FieldPath.documentId, whereIn: batch).get(options);
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+          in result.docs) {
+        profiles[doc.id] = User.fromJson(doc.data()).copyWith(id: doc.id);
+      }
+    }
 
-    final Query<Map<String, dynamic>> userQuery = fireStore
-        .collection(AppConstants.userCollectionPath)
-        .where(FieldPath.documentId, whereIn: cacheUidResult);
-
-    final QuerySnapshot<Map<String, dynamic>> cacheUserSnapshot =
-        await userQuery.get(const GetOptions(source: Source.cache));
-
-    return cacheUserSnapshot.docs
-        .map((QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
-            User.fromJson(doc.data()).copyWith(id: doc.id))
-        .toList();
+    // Keep each document-ID query within Firestore's disjunction limit.
+    for (final List<String> batch in ids.slices(30)) {
+      await readProfiles(batch, cache);
+      if (cacheOnly || snapshot.metadata.isFromCache) continue;
+      final List<String> missing =
+          batch.where((String id) => !profiles.containsKey(id)).toList();
+      if (missing.isNotEmpty) await readProfiles(missing, const GetOptions());
+    }
+    return ids.map((String id) => profiles[id]).whereType<User>().toList();
   }
 }
