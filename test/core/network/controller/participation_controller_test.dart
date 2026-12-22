@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/legacy.dart';
+import 'package:hooks_riverpod/misc.dart' show Override;
 import 'package:linca_otaku_support/core/constants/participation_type.dart';
 import 'package:linca_otaku_support/core/network/controller/participation_controller.dart';
 import 'package:linca_otaku_support/core/network/model/participation_info.dart';

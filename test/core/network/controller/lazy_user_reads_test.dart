@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart' as auth;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/misc.dart' show Override;
 import 'package:linca_otaku_support/core/auth/providers.dart';
 import 'package:linca_otaku_support/core/models/linca_user.dart';
 import 'package:linca_otaku_support/core/network/controller/badge_controller.dart';
@@ -54,7 +55,9 @@ void main() {
     when(() => friends.uid).thenReturn('me');
     when(() => friends.fetch())
         .thenAnswer((_) async => const <User>[User(id: 'friend')]);
-    final ProviderContainer container = ProviderContainer(overrides: <Override>[
+    final ProviderContainer container = ProviderContainer(
+      retry: (_, __) => null,
+      overrides: <Override>[
       authStateProvider
           .overrideWith((Ref ref) => Stream<auth.User?>.value(authUser)),
       userRepositoryProvider.overrideWithValue(users),
@@ -64,8 +67,11 @@ void main() {
       groupControllerProvider.overrideWith(_GroupController.new),
       badgeControllerProvider.overrideWith(_BadgeController.new),
       userControllerProvider.overrideWith(_UserController.new),
-    ]);
+      ],
+    );
     addTearDown(container.dispose);
+    final subscription = container.listen(userControllerProvider, (_, __) {});
+    addTearDown(subscription.close);
     final LincaUser user = await container.read(userControllerProvider.future);
     expect(user.favoriteBadges.badge01?.slug, 'fav');
     verifyNever(() => friends.fetch());
@@ -87,6 +93,8 @@ void main() {
       badgeRepositoryProvider.overrideWithValue(badges),
     ]);
     addTearDown(container.dispose);
+    final subscription = container.listen(checkInProvider('today'), (_, __) {});
+    addTearDown(subscription.close);
     expect(await container.read(checkInProvider('today').future), isTrue);
     verifyNever(() => badges.acquiredBadgeIds());
     expect(await container.read(acquiredBadgeIdsProvider.future),

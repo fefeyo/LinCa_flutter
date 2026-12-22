@@ -1,7 +1,8 @@
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
-import * as admin from "firebase-admin";
+import { initializeApp } from "firebase-admin/app";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 
-admin.initializeApp();
+initializeApp();
 
 /** ===========================
  *  グループ別バッジ定義
@@ -66,7 +67,7 @@ export const checkBadgeOnParticipation = onDocumentCreated(
     const data = event.data?.data() as { groupSlug?: GroupId };
     const groupId = data.groupSlug;
 
-    const db = admin.firestore();
+    const db = getFirestore();
     const batch = db.batch();
 
     // === 全体の参加数 ===
@@ -80,7 +81,7 @@ export const checkBadgeOnParticipation = onDocumentCreated(
           batch.set(
             ref,
             {
-              achievedAt: admin.firestore.FieldValue.serverTimestamp(),
+              achievedAt: FieldValue.serverTimestamp(),
             },
             { merge: true }
           );
@@ -102,7 +103,7 @@ export const checkBadgeOnParticipation = onDocumentCreated(
             batch.set(
               ref,
               {
-                achievedAt: admin.firestore.FieldValue.serverTimestamp(),
+                achievedAt: FieldValue.serverTimestamp(),
               },
               { merge: true }
             );
@@ -122,7 +123,7 @@ export const checkBadgeOnFriendTrade = onDocumentCreated(
   "users/{uid}/friends/{friendUid}",
   async (event) => {
     const uid = event.params.uid;
-    const db = admin.firestore();
+    const db = getFirestore();
     const batch = db.batch();
 
     const friendsSnap = await db.collection(`users/${uid}/friends`).get();
@@ -135,7 +136,7 @@ export const checkBadgeOnFriendTrade = onDocumentCreated(
           batch.set(
             ref,
             {
-              achievedAt: admin.firestore.FieldValue.serverTimestamp(),
+              achievedAt: FieldValue.serverTimestamp(),
             },
             { merge: true }
           );

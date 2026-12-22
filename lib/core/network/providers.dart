@@ -1,4 +1,5 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/misc.dart' show StreamProviderFamily;
 
 import '../auth/providers.dart';
 import '../models/linca_event.dart';
@@ -54,11 +55,11 @@ final AsyncNotifierProvider<BadgeController, List<LincaBadge>>
         BadgeController.new);
 
 // Only the badge picker/list needs the complete collection.
-final AutoDisposeFutureProvider<Set<String>> acquiredBadgeIdsProvider =
+final FutureProvider<Set<String>> acquiredBadgeIdsProvider =
     FutureProvider.autoDispose<Set<String>>(
         (Ref ref) => ref.watch(badgeRepositoryProvider).acquiredBadgeIds());
 
-final AutoDisposeStreamProviderFamily<bool, String> checkInProvider =
+final StreamProviderFamily<bool, String> checkInProvider =
     StreamProvider.autoDispose.family<bool, String>((Ref ref, String id) =>
         ref.watch(badgeRepositoryProvider).watchCheckIn(id));
 

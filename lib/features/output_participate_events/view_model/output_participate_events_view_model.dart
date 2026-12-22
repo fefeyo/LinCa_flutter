@@ -1,4 +1,5 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/legacy.dart';
 import 'package:linca_otaku_support/core/utils/sort_items_extension.dart';
 import '../../../core/utils/event_filter.dart';
 import '../../../core/models/filter_settings.dart';
@@ -7,7 +8,7 @@ import '../../../core/network/model/participation_info.dart';
 import '../../../core/network/providers.dart';
 import '../data/output_participate_events_state.dart';
 
-final AutoDisposeStateNotifierProvider<OutputParticipateEventsViewModel,
+final StateNotifierProvider<OutputParticipateEventsViewModel,
         OutputParticipateEventsState> outputParticipateEventsViewModelProvider =
     StateNotifierProvider.autoDispose<OutputParticipateEventsViewModel,
         OutputParticipateEventsState>((Ref ref) {

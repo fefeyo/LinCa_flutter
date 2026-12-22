@@ -1,5 +1,5 @@
 import { onRequest } from 'firebase-functions/v2/https';
-import * as admin from 'firebase-admin';
+import { getFirestore } from 'firebase-admin/firestore';
 import { Request, Response } from 'express';
 
 // ⚠️ initializeApp は index.ts で1回だけ呼ぶ前提
@@ -8,7 +8,7 @@ import { Request, Response } from 'express';
 export const distributeClosedBetaBadge = onRequest(
   { region: 'us-central1' },
   async (_req: Request, res: Response) => {
-    const db = admin.firestore();
+    const db = getFirestore();
 
     // 全ユーザー取得
     const usersSnap = await db.collection('users').get();

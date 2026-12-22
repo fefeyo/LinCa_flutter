@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/misc.dart' show Override;
 import 'package:linca_otaku_support/core/utils/notification/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -21,9 +22,12 @@ void bootstrap({required String serverClientId}) {
     await Firebase.initializeApp();
     GoogleSignIn.instance.initialize(serverClientId: serverClientId);
     final SharedPreferences preferences = await SharedPreferences.getInstance();
-    final ProviderContainer container = ProviderContainer(overrides: <Override>[
-      sharedPreferencesProvider.overrideWithValue(preferences),
-    ]);
+    final ProviderContainer container = ProviderContainer(
+      retry: (_, __) => null,
+      overrides: <Override>[
+        sharedPreferencesProvider.overrideWithValue(preferences),
+      ],
+    );
     await loadInitialData(container);
 
     await _initTimeZone();
