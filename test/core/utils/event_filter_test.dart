@@ -102,6 +102,31 @@ void main() {
     expect(ids(choose.state.sortedEvents), <String>['b']);
   });
 
+  test('hide added events checks each ID and restores removed events', () {
+    final ProviderContainer container = ProviderContainer();
+    addTearDown(container.dispose);
+    final ChooseEventViewModel choose = container.read(
+      Provider<ChooseEventViewModel>((Ref ref) => ChooseEventViewModel(ref,
+          events, const <ParticipationInfo>[ParticipationInfo(eventId: 'a')])),
+    );
+    addTearDown(choose.dispose);
+    choose.setEventType(EventType.official);
+    choose.setFilterSettings(const FilterSettings(
+      isHiddenParticipationEvent: true,
+    ));
+    expect(ids(choose.state.sortedEvents), <String>['c', 'old', 'undated']);
+    choose.setKeyword('live');
+    expect(choose.state.sortedEvents, isEmpty);
+    choose.setEventType(EventType.unofficial);
+    expect(ids(choose.state.sortedEvents), <String>['b']);
+    choose.updateParticipations(const <ParticipationInfo>[
+      ParticipationInfo(eventId: 'b'),
+    ]);
+    expect(choose.state.sortedEvents, isEmpty);
+    choose.updateParticipations(const <ParticipationInfo>[]);
+    expect(ids(choose.state.sortedEvents), <String>['b']);
+  });
+
   // Lock down all combinations, including the existing no-flags fallback.
   for (final bool hidden in <bool>[false, true]) {
     for (final bool official in <bool>[false, true]) {
