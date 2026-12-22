@@ -273,6 +273,8 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
                             fontSize: 23, fontWeight: FontWeight.bold)),
                   ],
                 ]));
+    const EdgeInsets insets = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
+    const double headerHeight = 11 + kToolbarHeight;
     return DecoratedBox(
         decoration: BoxDecoration(
             gradient: gradient,
@@ -289,51 +291,20 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
           if (animate && (page == 1 || page == 3 || page == 4))
             const HighlightEffect('spotlight', loop: true),
           SafeArea(
-              minimum: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              minimum: insets,
               child: Column(children: <Widget>[
-                Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: Row(children: <Widget>[
-                      for (int i = 0; i < RecapStory.chapterCount; i++)
-                        Expanded(
-                            child: Container(
-                                height: 3,
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 2),
-                                color:
-                                    i <= page ? Colors.white : Colors.white30)),
-                    ])),
-                Row(children: <Widget>[
-                  CloseButton(
-                      color: Colors.white,
-                      onPressed: () => context.router.pop()),
-                  Expanded(
-                      child: Text(
-                          '${page + 1} / ${RecapStory.chapterCount}    ',
-                          textAlign: TextAlign.end,
-                          style: white))
-                ]),
+                const SizedBox(height: headerHeight),
                 Expanded(
-                    child: Stack(fit: StackFit.expand, children: <Widget>[
-                  LayoutBuilder(
-                      builder: (BuildContext context,
-                              BoxConstraints constraints) =>
-                          SingleChildScrollView(
-                              child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                      minHeight: constraints.maxHeight),
-                                  child: Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: content)))),
-                  if (animate && page == 0 && widget.opening)
-                    const HighlightEffect('highlight_opening'),
-                  if (animate && page == 1 && live.isNotEmpty)
-                    const HighlightEffect('sparkle', fit: BoxFit.contain),
-                  if (animate && page == 3 && ranked.isNotEmpty)
-                    const HighlightEffect('curtain', fit: BoxFit.fill),
-                  if (animate && page == 4 && last != null)
-                    const HighlightEffect('confetti'),
-                ])),
+                    child: LayoutBuilder(
+                        builder: (BuildContext context,
+                                BoxConstraints constraints) =>
+                            SingleChildScrollView(
+                                child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                        minHeight: constraints.maxHeight),
+                                    child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: content))))),
                 if (ticket)
                   Padding(
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
@@ -347,6 +318,47 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
                       child: Text(l.encore_swipe,
                           textAlign: TextAlign.center, style: white)),
               ])),
+          // Foreground effects fill the viewport, independent of system insets.
+          if (animate && page == 0 && widget.opening)
+            const HighlightEffect('highlight_opening'),
+          if (animate && page == 1 && live.isNotEmpty)
+            const HighlightEffect('sparkle', fit: BoxFit.fill),
+          if (animate && page == 3 && ranked.isNotEmpty)
+            const HighlightEffect('curtain', fit: BoxFit.fill),
+          if (animate && page == 4 && last != null)
+            const HighlightEffect('confetti'),
+          SafeArea(
+              minimum: insets,
+              child: Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                      height: headerHeight,
+                      child: Column(children: <Widget>[
+                        Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                            child: Row(children: <Widget>[
+                              for (int i = 0; i < RecapStory.chapterCount; i++)
+                                Expanded(
+                                    child: Container(
+                                        height: 3,
+                                        margin: const EdgeInsets.symmetric(
+                                            horizontal: 2),
+                                        color: i <= page
+                                            ? Colors.white
+                                            : Colors.white30)),
+                            ])),
+                        Expanded(
+                            child: Row(children: <Widget>[
+                          CloseButton(
+                              color: Colors.white,
+                              onPressed: () => context.router.pop()),
+                          Expanded(
+                              child: Text(
+                                  '${page + 1} / ${RecapStory.chapterCount}    ',
+                                  textAlign: TextAlign.end,
+                                  style: white))
+                        ])),
+                      ])))),
         ]));
   }
 }
