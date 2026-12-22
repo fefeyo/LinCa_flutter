@@ -5,8 +5,17 @@
 * 目的: Flutter + Firebase を前提としたアプリ開発のひな形（認証/状態管理/コード生成など）を提供する。
 
 ## 開発環境要件（Flutter バージョン、Dart SDK）
-* Flutter: 3.22.x 以上（推奨: stable チャンネル）
-* Dart SDK: Flutter 同梱版（目安: 3.4.x 以上）
+* Flutter: 3.50.3 以上（CI: 3.50.3）
+* Dart SDK: Flutter 同梱版（3.14.0 以上）
+* Android: JDK 17 以上（Java 25 対応）、Android SDK 37、NDK 28.2.13676358
+
+Flutter が使用する JDK は次のコマンドで確認できます。
+
+```bash
+flutter doctor -v
+```
+
+開発環境向け APK は `make generate_dev_apk` で生成できます。
 
 ## セットアップ手順（flutterfire 設定、必要な .env/.dart-define など）
 1. 依存関係を取得
@@ -33,11 +42,11 @@
 ## コード生成コマンド（build_runner / flutter_gen / l10n）
 * build_runner
   ```bash
-  flutter pub run build_runner build --delete-conflicting-outputs
+  dart run build_runner build
   ```
 * flutter_gen（アセット/フォント等）
   ```bash
-  flutter pub run build_runner build --delete-conflicting-outputs
+  dart run build_runner build
   ```
 * l10n（多言語）
   ```bash

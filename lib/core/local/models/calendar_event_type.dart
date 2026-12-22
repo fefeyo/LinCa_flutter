@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+part 'calendar_event_type.g.dart';
+
 @JsonEnum(alwaysCreate: true)
 enum CalendarEventType {
   @JsonValue('holiday')

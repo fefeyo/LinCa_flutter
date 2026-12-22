@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/misc.dart' show Override;
 import 'package:linca_otaku_support/app/initial_data.dart';
+import 'package:linca_otaku_support/core/auth/providers.dart';
 import 'package:linca_otaku_support/core/local/controller/calendar_event_controller.dart';
 import 'package:linca_otaku_support/core/local/models/calendar_event.dart';
 import 'package:linca_otaku_support/core/models/linca_event.dart';
@@ -97,7 +99,63 @@ class _CalendarEventController extends CalendarEventController {
   Future<List<CalendarEvent>> build() => gate.load();
 }
 
+class _AuthWaitingUserController extends UserController {
+  @override
+  Future<LincaUser> build() async {
+    await ref.watch(authStateProvider.future);
+    return const LincaUser();
+  }
+}
+
+class _AuthWaitingUserEventController extends UserEventController {
+  @override
+  Future<List<LincaEvent>> build() async {
+    await ref.watch(authStateProvider.future);
+    return <LincaEvent>[];
+  }
+}
+
 void main() {
+  test('startup keeps auth-dependent providers active while loading', () async {
+    final List<String> started = <String>[];
+    final _Gate<List<LincaBadge>> badge =
+        _Gate<List<LincaBadge>>('badge', started)..completer.complete([]);
+    final _Gate<List<Group>> group =
+        _Gate<List<Group>>('group', started)..completer.complete([]);
+    final _Gate<List<Tag>> tag =
+        _Gate<List<Tag>>('tag', started)..completer.complete([]);
+    final _Gate<List<Venue>> venue =
+        _Gate<List<Venue>>('venue', started)..completer.complete([]);
+    final _Gate<List<LincaEvent>> event =
+        _Gate<List<LincaEvent>>('event', started)..completer.complete([]);
+    final _Gate<List<ParticipationInfo>> participation =
+        _Gate<List<ParticipationInfo>>('participation', started)
+          ..completer.complete([]);
+    final _Gate<List<CalendarEvent>> calendar =
+        _Gate<List<CalendarEvent>>('calendar', started)..completer.complete([]);
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        authStateProvider.overrideWith((Ref ref) => Stream.value(null)),
+        badgeControllerProvider.overrideWith(() => _BadgeController(badge)),
+        groupControllerProvider.overrideWith(() => _GroupController(group)),
+        tagControllerProvider.overrideWith(() => _TagController(tag)),
+        venueControllerProvider.overrideWith(() => _VenueController(venue)),
+        userControllerProvider.overrideWith(_AuthWaitingUserController.new),
+        eventControllerProvider.overrideWith(() => _EventController(event)),
+        userEventControllerProvider
+            .overrideWith(_AuthWaitingUserEventController.new),
+        participationControllerProvider
+            .overrideWith(() => _ParticipationController(participation)),
+        calendarEventsProvider
+            .overrideWith(() => _CalendarEventController(calendar)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await loadInitialData(container).timeout(const Duration(seconds: 3));
+    expect(started.last, 'calendar');
+  });
+
   for (final bool failReferenceData in <bool>[false, true]) {
     test('startup preserves dependency phases (failure=$failReferenceData)',
         () async {

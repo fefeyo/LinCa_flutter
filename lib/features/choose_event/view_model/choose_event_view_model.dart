@@ -1,4 +1,5 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/legacy.dart';
 import 'package:linca_otaku_support/core/utils/linca_event_extension.dart';
 import '../../../core/utils/event_filter.dart';
 import '../../../core/constants/event_type.dart';
@@ -9,7 +10,7 @@ import '../../../core/network/model/participation_info.dart';
 import '../../../core/network/providers.dart';
 import '../data/choose_event_state.dart';
 
-final AutoDisposeStateNotifierProvider<ChooseEventViewModel, ChooseEventState>
+final StateNotifierProvider<ChooseEventViewModel, ChooseEventState>
     chooseEventViewModelProvider =
     StateNotifierProvider.autoDispose<ChooseEventViewModel, ChooseEventState>(
         (Ref ref) {
@@ -60,7 +61,7 @@ class ChooseEventViewModel extends StateNotifier<ChooseEventState> {
   ChooseEventViewModel(
     this.ref,
     List<LincaEvent> initialEvents,
-    final List<ParticipationInfo> participations,
+    List<ParticipationInfo> participations,
   ) : super(
           ChooseEventState(
             initialEvents: initialEvents,

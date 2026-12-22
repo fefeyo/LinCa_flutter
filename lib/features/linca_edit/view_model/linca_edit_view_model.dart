@@ -1,4 +1,5 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/legacy.dart';
 import 'package:linca_otaku_support/core/models/favorite_badges.dart';
 import 'package:linca_otaku_support/core/network/providers.dart';
 import 'package:linca_otaku_support/core/utils/favorite_badges_extension.dart';
@@ -8,7 +9,7 @@ import '../../../core/network/model/group.dart';
 import '../../../core/network/model/linca_badge.dart';
 import '../data/linca_edit_state.dart';
 
-final AutoDisposeStateNotifierProvider<LincaEditViewModel, LincaEditState>
+final StateNotifierProvider<LincaEditViewModel, LincaEditState>
     lincaEditViewModelProvider =
     StateNotifierProvider.autoDispose<LincaEditViewModel, LincaEditState>(
         (Ref ref) {
