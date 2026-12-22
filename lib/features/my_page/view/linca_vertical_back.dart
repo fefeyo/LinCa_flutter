@@ -31,9 +31,9 @@ class LincaVerticalBack extends StatelessWidget {
                       onPressed: onClickFlip),
                 ]),
             const Expanded(
-                child: SingleChildScrollView(
+                child: Padding(
                     padding: EdgeInsets.fromLTRB(10, 0, 10, 12),
-                    child: LiveTicket())),
+                    child: LiveTicket(scrollInside: true))),
           ]),
         ),
       );

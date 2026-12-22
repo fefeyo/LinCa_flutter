@@ -18,7 +18,8 @@ import '../data/year_recap.dart';
 
 /// A null year includes the entire history, never future performances.
 class LiveTicket extends ConsumerWidget {
-  const LiveTicket({super.key, this.year});
+  const LiveTicket({super.key, this.year, this.scrollInside = false});
+  final bool scrollInside;
   final int? year;
 
   @override
@@ -89,87 +90,87 @@ class LiveTicket extends ConsumerWidget {
       colors: <Color>[Color(0xff7b345e), Color(0xff31203f), Color(0xff553962)],
     );
 
+    final Widget body = Padding(
+        padding: EdgeInsets.symmetric(
+            horizontal: 22, vertical: scrollInside ? 10 : 22),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(year == null ? '✦   LinCa!' : '✦   LinCa!    /    $year',
+                  style: white.copyWith(letterSpacing: 2)),
+              const SizedBox(height: 16),
+              Text(year == null ? l.encore_lifetime : l.encore_ticket,
+                  style: white.copyWith(
+                      fontSize: 21, fontWeight: FontWeight.w700)),
+              Text(count(live.length),
+                  style: const TextStyle(
+                      color: Color(0xffffdfa9),
+                      fontSize: 42,
+                      fontWeight: FontWeight.w900)),
+              Text(l.encore_official_only,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              if (ranked.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 20),
+                Text(year == null ? l.encore_lifetime_groups : l.encore_groups,
+                    style: white),
+                SizedBox(
+                    height: 134,
+                    child:
+                        Stack(alignment: Alignment.center, children: <Widget>[
+                      PieChart(
+                          PieChartData(
+                              centerSpaceRadius: 36,
+                              sectionsSpace: 2,
+                              sections: <PieChartSectionData>[
+                                for (final Tag tag in ranked)
+                                  PieChartSectionData(
+                                      value: counts[tag.slug]!.toDouble(),
+                                      color: tag.getSeriesColor(context),
+                                      radius: 24,
+                                      showTitle: false)
+                              ]),
+                          duration: Duration.zero),
+                      const Icon(Icons.auto_awesome, color: Color(0xffffdfa9)),
+                    ])),
+                for (final Tag tag in ranked)
+                  Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(children: <Widget>[
+                        Icon(Icons.circle,
+                            size: 12, color: tag.getSeriesColor(context)),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(tag.name, style: white)),
+                        Text(count(counts[tag.slug]!), style: white),
+                      ])),
+              ],
+              const SizedBox(height: 16),
+              const Divider(color: Colors.white30),
+              for (final (String value, String label) in details)
+                Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 8,
+                        children: <Widget>[
+                          Text(label,
+                              style: const TextStyle(color: Color(0xffffd7ee))),
+                          Text(value,
+                              style:
+                                  white.copyWith(fontWeight: FontWeight.bold)),
+                        ])),
+            ]));
     return DecoratedBox(
-        decoration: BoxDecoration(
-            gradient: foil,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xffe7b698), width: 2)),
-        child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(year == null ? '✦   LinCa!' : '✦   LinCa!    /    $year',
-                      style: white.copyWith(letterSpacing: 2)),
-                  const SizedBox(height: 16),
-                  Text(year == null ? l.encore_lifetime : l.encore_ticket,
-                      style: white.copyWith(
-                          fontSize: 21, fontWeight: FontWeight.w700)),
-                  Text(count(live.length),
-                      style: const TextStyle(
-                          color: Color(0xffffdfa9),
-                          fontSize: 42,
-                          fontWeight: FontWeight.w900)),
-                  Text(l.encore_official_only,
-                      style:
-                          const TextStyle(color: Colors.white70, fontSize: 12)),
-                  if (ranked.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 20),
-                    Text(
-                        year == null
-                            ? l.encore_lifetime_groups
-                            : l.encore_groups,
-                        style: white),
-                    SizedBox(
-                        height: 134,
-                        child: Stack(
-                            alignment: Alignment.center,
-                            children: <Widget>[
-                              PieChart(
-                                  PieChartData(
-                                      centerSpaceRadius: 36,
-                                      sectionsSpace: 2,
-                                      sections: <PieChartSectionData>[
-                                        for (final Tag tag in ranked)
-                                          PieChartSectionData(
-                                              value:
-                                                  counts[tag.slug]!.toDouble(),
-                                              color:
-                                                  tag.getSeriesColor(context),
-                                              radius: 24,
-                                              showTitle: false)
-                                      ]),
-                                  duration: Duration.zero),
-                              const Icon(Icons.auto_awesome,
-                                  color: Color(0xffffdfa9)),
-                            ])),
-                    for (final Tag tag in ranked)
-                      Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
-                          child: Row(children: <Widget>[
-                            Icon(Icons.circle,
-                                size: 12, color: tag.getSeriesColor(context)),
-                            const SizedBox(width: 10),
-                            Expanded(child: Text(tag.name, style: white)),
-                            Text(count(counts[tag.slug]!), style: white),
-                          ])),
-                  ],
-                  const SizedBox(height: 16),
-                  const Divider(color: Colors.white30),
-                  for (final (String value, String label) in details)
-                    Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 5),
-                        child: Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            spacing: 8,
-                            children: <Widget>[
-                              Text(label,
-                                  style: const TextStyle(
-                                      color: Color(0xffffd7ee))),
-                              Text(value,
-                                  style: white.copyWith(
-                                      fontWeight: FontWeight.bold)),
-                            ])),
-                ])));
+      decoration: BoxDecoration(
+        gradient: foil,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xffe7b698), width: 2),
+      ),
+      child: scrollInside
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: SingleChildScrollView(child: body),
+            )
+          : body,
+    );
   }
 }

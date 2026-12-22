@@ -45,8 +45,10 @@ class LincaDetailPage extends HookConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           child: Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
             children: <Widget>[
               FlipCard(
                 front: LincaVertical(
