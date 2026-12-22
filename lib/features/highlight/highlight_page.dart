@@ -20,6 +20,7 @@ class HighlightPage extends HookConsumerWidget with EventAnalyticsManager {
     final PageController pageController = usePageController();
     final ValueNotifier<int> currentPage = useState(0);
 
+    final ValueNotifier<bool> starting = useState(false);
     final bool reduced = MediaQuery.disableAnimationsOf(context);
     final AnimationController opening = useAnimationController(
       duration: const Duration(milliseconds: 1350),
@@ -31,6 +32,7 @@ class HighlightPage extends HookConsumerWidget with EventAnalyticsManager {
       if (reduced) {
         pageController.jumpToPage(1);
       } else {
+        starting.value = true;
         opening.forward(from: 0);
         pageController.animateToPage(1,
             duration: const Duration(milliseconds: 450),
@@ -49,24 +51,31 @@ class HighlightPage extends HookConsumerWidget with EventAnalyticsManager {
               event: page > currentPage.value
                   ? AnalyticsEvent.highlightNextClick
                   : AnalyticsEvent.highlightBackClick);
+          if (page != 1) starting.value = false;
           currentPage.value = page;
         },
         children: <Widget>[
           YearSelectPage(onNext: start),
           AnimatedBuilder(
               animation: opening,
-              child: const RecapStory(chapter: 0),
+              child: RecapStory(
+                  chapter: 0,
+                  active: currentPage.value == 1,
+                  opening: starting.value),
               builder: (BuildContext context, Widget? child) {
                 final double t = reduced ? 1 : opening.value;
-                if (t == 1) return child!;
+
                 return ClipRect(
                     child: Stack(fit: StackFit.expand, children: <Widget>[
                   child!,
-                  IgnorePointer(child: CustomPaint(painter: _OpeningLights(t))),
+                  if (t < 1)
+                    IgnorePointer(
+                        child: CustomPaint(painter: _OpeningLights(t))),
                 ]));
               }),
           for (int chapter = 1; chapter < RecapStory.chapterCount; chapter++)
-            RecapStory(chapter: chapter),
+            RecapStory(
+                chapter: chapter, active: currentPage.value == chapter + 1),
         ],
       ),
     );

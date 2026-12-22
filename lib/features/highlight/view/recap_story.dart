@@ -20,11 +20,18 @@ import '../../../core/utils/event_base_extension.dart';
 import '../../../core/utils/linca_event_extension.dart';
 import '../data/highlight_state.dart';
 import 'live_ticket.dart';
+import 'highlight_effect.dart';
 import '../data/year_recap.dart';
 import '../view_model/highlight_view_model.dart';
 
 class RecapStory extends ConsumerStatefulWidget {
-  const RecapStory({super.key, required this.chapter});
+  const RecapStory(
+      {super.key,
+      required this.chapter,
+      required this.active,
+      this.opening = false});
+  final bool active;
+  final bool opening;
   static const int chapterCount = 6;
   final int chapter;
   @override
@@ -73,6 +80,8 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
     final HighlightState state = ref.watch(highlightViewModelProvider);
     final String year = state.selectedYear;
     final int page = widget.chapter;
+    final bool animate =
+        widget.active && !MediaQuery.disableAnimationsOf(context);
     final bool ticket = page == RecapStory.chapterCount - 1;
     final YearRecap recap = YearRecap(
         state.filteredMyEvents
@@ -186,9 +195,23 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         end: Alignment.bottomRight,
         colors: <Color>[colors[page], const Color(0xff23152f)]);
     const TextStyle white = TextStyle(color: Colors.white);
+    final Widget headline = Text(hero,
+        style: const TextStyle(
+            color: Color(0xffffdfa9),
+            fontSize: 44,
+            height: 1.1,
+            fontWeight: FontWeight.w900));
     final Widget content = ticket
-        ? RepaintBoundary(
-            key: _ticket, child: LiveTicket(year: int.tryParse(year) ?? 0))
+        ? Stack(children: <Widget>[
+            RepaintBoundary(
+                key: _ticket, child: LiveTicket(year: int.tryParse(year) ?? 0)),
+            if (animate)
+              const Positioned.fill(
+                  child: ClipRRect(
+                      borderRadius: BorderRadius.all(Radius.circular(24)),
+                      child: HighlightEffect('ticket_shine',
+                          loop: true, fit: BoxFit.fill))),
+          ])
         : Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
             child: Column(
@@ -201,12 +224,10 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
                       style: white.copyWith(
                           fontSize: 23, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
-                  Text(hero,
-                      style: const TextStyle(
-                          color: Color(0xffffdfa9),
-                          fontSize: 44,
-                          height: 1.1,
-                          fontWeight: FontWeight.w900)),
+                  if (page == 2 && animate && months.isNotEmpty)
+                    HighlightMonth(month: hero, fallback: headline)
+                  else
+                    headline,
                   if (page == 0) ...<Widget>[
                     const SizedBox(height: 24),
                     for (final bool official in <bool>[true, false])
@@ -262,29 +283,39 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
                     fit: BoxFit.cover,
                     opacity: 0.26,
                     onError: (Object error, StackTrace? stack) {})),
-        child: SafeArea(
-            minimum: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Column(children: <Widget>[
-              Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Row(children: <Widget>[
-                    for (int i = 0; i < RecapStory.chapterCount; i++)
-                      Expanded(
-                          child: Container(
-                              height: 3,
-                              margin: const EdgeInsets.symmetric(horizontal: 2),
-                              color:
-                                  i <= page ? Colors.white : Colors.white30)),
-                  ])),
-              Row(children: <Widget>[
-                CloseButton(
-                    color: Colors.white, onPressed: () => context.router.pop()),
+        child: Stack(fit: StackFit.expand, children: <Widget>[
+          if (animate && !ticket)
+            const HighlightEffect('light_particles', loop: true),
+          if (animate && (page == 1 || page == 3 || page == 4))
+            const HighlightEffect('spotlight', loop: true),
+          SafeArea(
+              minimum: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Column(children: <Widget>[
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Row(children: <Widget>[
+                      for (int i = 0; i < RecapStory.chapterCount; i++)
+                        Expanded(
+                            child: Container(
+                                height: 3,
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 2),
+                                color:
+                                    i <= page ? Colors.white : Colors.white30)),
+                    ])),
+                Row(children: <Widget>[
+                  CloseButton(
+                      color: Colors.white,
+                      onPressed: () => context.router.pop()),
+                  Expanded(
+                      child: Text(
+                          '${page + 1} / ${RecapStory.chapterCount}    ',
+                          textAlign: TextAlign.end,
+                          style: white))
+                ]),
                 Expanded(
-                    child: Text('${page + 1} / ${RecapStory.chapterCount}    ',
-                        textAlign: TextAlign.end, style: white))
-              ]),
-              Expanded(
-                  child: LayoutBuilder(
+                    child: Stack(fit: StackFit.expand, children: <Widget>[
+                  LayoutBuilder(
                       builder: (BuildContext context,
                               BoxConstraints constraints) =>
                           SingleChildScrollView(
@@ -293,19 +324,29 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
                                       minHeight: constraints.maxHeight),
                                   child: Align(
                                       alignment: Alignment.centerLeft,
-                                      child: content))))),
-              if (ticket)
-                Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                    child: FilledButton.icon(
-                        onPressed: _sharing ? null : _share,
-                        icon: const Icon(Icons.ios_share),
-                        label: Text(l.encore_share))),
-              if (page == 0)
-                Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(l.encore_swipe,
-                        textAlign: TextAlign.center, style: white)),
-            ])));
+                                      child: content)))),
+                  if (animate && page == 0 && widget.opening)
+                    const HighlightEffect('highlight_opening'),
+                  if (animate && page == 1 && live.isNotEmpty)
+                    const HighlightEffect('sparkle', fit: BoxFit.contain),
+                  if (animate && page == 3 && ranked.isNotEmpty)
+                    const HighlightEffect('curtain', fit: BoxFit.fill),
+                  if (animate && page == 4 && last != null)
+                    const HighlightEffect('confetti'),
+                ])),
+                if (ticket)
+                  Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                      child: FilledButton.icon(
+                          onPressed: _sharing ? null : _share,
+                          icon: const Icon(Icons.ios_share),
+                          label: Text(l.encore_share))),
+                if (page == 0)
+                  Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(l.encore_swipe,
+                          textAlign: TextAlign.center, style: white)),
+              ])),
+        ]));
   }
 }
