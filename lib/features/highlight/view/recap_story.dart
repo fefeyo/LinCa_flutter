@@ -10,30 +10,23 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/models/linca_event.dart';
-import 'package:fl_chart/fl_chart.dart';
 import '../../../core/network/model/tag.dart';
 import '../../../core/network/model/event_base.dart';
 import '../../../core/utils/tag_extension.dart';
 import '../../../core/network/providers.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../core/constants/participation_type.dart';
-import '../../../core/network/model/participation_info.dart';
 import '../../../core/utils/context_extension.dart';
 import '../../../core/utils/event_base_extension.dart';
 import '../../../core/utils/linca_event_extension.dart';
 import '../data/highlight_state.dart';
+import 'live_ticket.dart';
 import '../data/year_recap.dart';
 import '../view_model/highlight_view_model.dart';
 
 class RecapStory extends ConsumerStatefulWidget {
-  const RecapStory(
-      {super.key,
-      required this.chapter,
-      required this.onBack,
-      required this.onNext});
+  const RecapStory({super.key, required this.chapter});
   static const int chapterCount = 6;
   final int chapter;
-  final VoidCallback onBack, onNext;
   @override
   ConsumerState<RecapStory> createState() => _RecapStoryState();
 }
@@ -83,7 +76,6 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
     final bool ticket = page == RecapStory.chapterCount - 1;
     final YearRecap recap = YearRecap(
         state.filteredMyEvents
-            .where((LincaEvent e) => !ticket || e.event is OfficialEvent)
             .where(
                 (LincaEvent e) => e.event.date != null && !e.event.isCanceled)
             .map((LincaEvent e) => (
@@ -137,7 +129,7 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         if (live.isNotEmpty) {
           hero = live.first.title;
           cover = events[live.first.id]?.event.displayImageUrl;
-          details.add((date(live.first.date), 'OPENING NIGHT'));
+          details.add((date(live.first.date), ''));
         }
       case 2:
         if (months.isNotEmpty) {
@@ -178,34 +170,8 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         if (last != null) {
           hero = last.title;
           cover = events[last.id]?.event.displayImageUrl;
-          details.add((
-            date(last.date),
-            recap.upcoming.isEmpty ? 'FINALE' : 'UPCOMING'
-          ));
+          details.add((date(last.date), ''));
         }
-      case 5:
-        hero = count(live.length);
-        final NumberFormat percent = NumberFormat.percentPattern(locale)
-          ..maximumFractionDigits = 1;
-        final Map<String, ParticipationType?> byId =
-            <String, ParticipationType?>{};
-        for (final ParticipationInfo p in state.participations) {
-          byId.putIfAbsent(p.eventId, () => p.participationType);
-        }
-        recap.participationMix(byId).forEach(
-            (ParticipationType mode, ({int count, double? fraction}) part) {
-          if (part.count == 0 && mode != ParticipationType.onSite) return;
-          final String label = switch (mode) {
-            ParticipationType.onSite => l.participation_on_site,
-            ParticipationType.streaming => l.participation_streaming,
-            ParticipationType.liveViewing => l.participation_live_viewing,
-            ParticipationType.absent =>
-              throw StateError('Not an attendance mode'),
-          };
-          final String share =
-              part.fraction == null ? '—' : percent.format(part.fraction);
-          details.add(('${count(part.count)}  ·  $share', label));
-        });
     }
     const List<ui.Color> colors = <Color>[
       Color(0xff672e68),
@@ -220,120 +186,72 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         end: Alignment.bottomRight,
         colors: <Color>[colors[page], const Color(0xff23152f)]);
     const TextStyle white = TextStyle(color: Colors.white);
-    const LinearGradient foil = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: <Color>[Color(0xff7b345e), Color(0xff31203f), Color(0xff553962)],
-    );
-    final Widget content = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-        child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text('✦   LinCa!    /    $year',
-                  style: white.copyWith(letterSpacing: 2)),
-              const SizedBox(height: 32),
-              Text(titles[page],
-                  style: white.copyWith(
-                      fontSize: 23, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Text(hero,
-                  style: const TextStyle(
-                      color: Color(0xffffdfa9),
-                      fontSize: 44,
-                      height: 1.1,
-                      fontWeight: FontWeight.w900)),
-              if (page == 0) ...<Widget>[
-                const SizedBox(height: 24),
-                for (final bool official in <bool>[true, false])
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ListTile(
-                      shape: RoundedRectangleBorder(
-                        side: const BorderSide(color: Colors.white30),
-                        borderRadius: BorderRadius.circular(18),
+    final Widget content = ticket
+        ? RepaintBoundary(
+            key: _ticket, child: LiveTicket(year: int.tryParse(year) ?? 0))
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text('✦   LinCa!    /    $year',
+                      style: white.copyWith(letterSpacing: 2)),
+                  const SizedBox(height: 32),
+                  Text(titles[page],
+                      style: white.copyWith(
+                          fontSize: 23, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  Text(hero,
+                      style: const TextStyle(
+                          color: Color(0xffffdfa9),
+                          fontSize: 44,
+                          height: 1.1,
+                          fontWeight: FontWeight.w900)),
+                  if (page == 0) ...<Widget>[
+                    const SizedBox(height: 24),
+                    for (final bool official in <bool>[true, false])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: ListTile(
+                          shape: RoundedRectangleBorder(
+                            side: const BorderSide(color: Colors.white30),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          tileColor: Colors.white12,
+                          leading: Icon(
+                              official ? Icons.verified : Icons.favorite,
+                              color: official
+                                  ? const Color(0xffffdfa9)
+                                  : const Color(0xffffa8cf)),
+                          title: Text(
+                              official
+                                  ? l.common_official_event
+                                  : l.common_original_event,
+                              style: white),
+                          trailing: Text(
+                              count(live
+                                  .where((RecapShow s) =>
+                                      (events[s.id]!.event is OfficialEvent) ==
+                                      official)
+                                  .length),
+                              style:
+                                  white.copyWith(fontWeight: FontWeight.bold)),
+                        ),
                       ),
-                      tileColor: Colors.white12,
-                      leading: Icon(official ? Icons.verified : Icons.favorite,
-                          color: official
-                              ? const Color(0xffffdfa9)
-                              : const Color(0xffffa8cf)),
-                      title: Text(
-                          official
-                              ? l.common_official_event
-                              : l.common_original_event,
-                          style: white),
-                      subtitle: Text(official ? 'OFFICIAL' : 'ORIGINAL',
-                          style: const TextStyle(
-                              color: Colors.white70, letterSpacing: 2)),
-                      trailing: Text(
-                          count(live
-                              .where((RecapShow s) =>
-                                  (events[s.id]!.event is OfficialEvent) ==
-                                  official)
-                              .length),
-                          style: white.copyWith(fontWeight: FontWeight.bold)),
-                    ),
-                  ),
-              ],
-              if (ticket) Text(l.encore_official_only, style: white),
-              if (ticket && ranked.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 20),
-                Text(l.encore_groups, style: white),
-                SizedBox(
-                    height: 134,
-                    child:
-                        Stack(alignment: Alignment.center, children: <Widget>[
-                      PieChart(
-                          PieChartData(
-                              centerSpaceRadius: 36,
-                              sectionsSpace: 2,
-                              sections: <PieChartSectionData>[
-                                for (final Tag tag in ranked)
-                                  PieChartSectionData(
-                                      value: counts[tag.slug]!.toDouble(),
-                                      color: tag.getSeriesColor(context),
-                                      radius: 24,
-                                      showTitle: false)
-                              ]),
-                          duration: Duration.zero),
-                      const Icon(Icons.auto_awesome, color: Color(0xffffdfa9)),
-                    ])),
-                for (final Tag tag in ranked)
-                  Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(children: <Widget>[
-                        Icon(Icons.circle,
-                            size: 12, color: tag.getSeriesColor(context)),
-                        const SizedBox(width: 10),
-                        Expanded(child: Text(tag.name, style: white)),
-                        Text(count(counts[tag.slug]!), style: white),
-                      ])),
-              ],
-              for (final (String value, String label) in details) ...<Widget>[
-                const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Divider(color: Colors.white30)),
-                Text(label, style: const TextStyle(color: Color(0xffffd7ee))),
-                Text(value,
-                    style: white.copyWith(
-                        fontSize: 23, fontWeight: FontWeight.bold)),
-              ],
-              if (ticket) ...<Widget>[
-                const SizedBox(height: 18),
-                const SizedBox(
-                    height: 14, child: CustomPaint(painter: _Perforation())),
-                const SizedBox(height: 8),
-                const Row(children: <Widget>[
-                  Icon(Icons.confirmation_number_outlined,
-                      color: Color(0xffffdfa9)),
-                  Spacer(),
-                  Text('✦   BACKSTAGE PASS   ✦', style: white)
-                ]),
-                const SizedBox(height: 8),
-                Text('ADMIT ONE   /   YEAR IN LIVE   $year', style: white)
-              ],
-            ]));
+                  ],
+                  for (final (String value, String label)
+                      in details) ...<Widget>[
+                    const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Divider(color: Colors.white30)),
+                    if (label.isNotEmpty)
+                      Text(label,
+                          style: const TextStyle(color: Color(0xffffd7ee))),
+                    Text(value,
+                        style: white.copyWith(
+                            fontSize: 23, fontWeight: FontWeight.bold)),
+                  ],
+                ]));
     return DecoratedBox(
         decoration: BoxDecoration(
             gradient: gradient,
@@ -343,80 +261,51 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
                     image: NetworkImage(cover),
                     fit: BoxFit.cover,
                     opacity: 0.26,
-                    onError: (_, __) {})),
+                    onError: (Object error, StackTrace? stack) {})),
         child: SafeArea(
+            minimum: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Column(children: <Widget>[
-          Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(children: <Widget>[
-                for (int i = 0; i < RecapStory.chapterCount; i++)
-                  Expanded(
-                      child: Container(
-                          height: 3,
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          color: i <= page ? Colors.white : Colors.white30)),
-              ])),
-          Row(children: <Widget>[
-            BackButton(color: Colors.white, onPressed: widget.onBack),
-            const Spacer(),
-            Text('YEAR IN LIVE    ${page + 1} / ${RecapStory.chapterCount}    ',
-                style: white)
-          ]),
-          Expanded(
-              child: LayoutBuilder(
-                  builder: (BuildContext context, BoxConstraints constraints) =>
-                      SingleChildScrollView(
-                          child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                  minHeight: constraints.maxHeight),
-                              child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: ticket
-                                      ? RepaintBoundary(
-                                          key: _ticket,
-                                          child: DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                  color: colors[page],
-                                                  borderRadius:
-                                                      BorderRadius.circular(24),
-                                                  border: Border.all(
-                                                      color: const Color(
-                                                          0xffe7b698),
-                                                      width: 2),
-                                                  gradient: foil),
-                                              child: content))
-                                      : content))))),
-          Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    if (ticket) ...<Widget>[
-                      FilledButton.icon(
-                          onPressed: _sharing ? null : _share,
-                          icon: const Icon(Icons.ios_share),
-                          label: Text(l.encore_share)),
-                      TextButton(
-                          onPressed: () => context.router.pop(),
-                          child: Text(l.highlight_end, style: white))
-                    ] else
-                      FilledButton(
-                          onPressed: widget.onNext, child: Text(l.common_next)),
-                  ]))
-        ])));
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Row(children: <Widget>[
+                    for (int i = 0; i < RecapStory.chapterCount; i++)
+                      Expanded(
+                          child: Container(
+                              height: 3,
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              color:
+                                  i <= page ? Colors.white : Colors.white30)),
+                  ])),
+              Row(children: <Widget>[
+                CloseButton(
+                    color: Colors.white, onPressed: () => context.router.pop()),
+                Expanded(
+                    child: Text('${page + 1} / ${RecapStory.chapterCount}    ',
+                        textAlign: TextAlign.end, style: white))
+              ]),
+              Expanded(
+                  child: LayoutBuilder(
+                      builder: (BuildContext context,
+                              BoxConstraints constraints) =>
+                          SingleChildScrollView(
+                              child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                      minHeight: constraints.maxHeight),
+                                  child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: content))))),
+              if (ticket)
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    child: FilledButton.icon(
+                        onPressed: _sharing ? null : _share,
+                        icon: const Icon(Icons.ios_share),
+                        label: Text(l.encore_share))),
+              if (page == 0)
+                Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(l.encore_swipe,
+                        textAlign: TextAlign.center, style: white)),
+            ])));
   }
-}
-
-class _Perforation extends CustomPainter {
-  const _Perforation();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Paint ink = Paint()..color = const Color(0xffeab4cf);
-    for (double x = 0; x + 4 < size.width; x += 9) {
-      canvas.drawLine(Offset(x, 4), Offset(x + 4, 4), ink);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Perforation oldDelegate) => false;
 }

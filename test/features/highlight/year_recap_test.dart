@@ -6,8 +6,27 @@ void main() {
   RecapShow show(String id, int month, String group, {int year = 2026}) =>
       (id: id, title: id, group: group, date: DateTime(year, month, 5));
 
+  test('all-time recap spans years and excludes future and duplicate shows',
+      () {
+    final YearRecap recap = YearRecap(<RecapShow>[
+      show('old', 2, 'A', year: 2024),
+      show('old', 2, 'A', year: 2024),
+      show('today', 5, 'B'),
+      show('future', 6, 'A'),
+    ], null, DateTime(2026, 5, 5));
+    expect(recap.attended.map((RecapShow s) => s.id), <String>['old', 'today']);
+    final Map<ParticipationType, ({int count, double? fraction})> mix =
+        recap.participationMix(<String, ParticipationType>{
+      'old': ParticipationType.streaming,
+      'today': ParticipationType.onSite,
+      'future': ParticipationType.onSite,
+    });
+    expect(mix[ParticipationType.onSite]?.fraction, .5);
+    expect(mix[ParticipationType.streaming]?.count, 1);
+  });
+
   test(
-      'chronology, ties and future finale use unique shows in the selected year',
+      'chronology, ties and finale use unique shows in the selected year',
       () {
     final YearRecap recap = YearRecap(<RecapShow>[
       show('upcoming', 12, 'C'),

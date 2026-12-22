@@ -56,119 +56,80 @@ class YearSelectPage extends HookConsumerWidget
     ]);
 
     final List<String> years = participatedEvents.selectableYears;
-    const Color foil = Color(0xffffdfa9);
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-          gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: <Color>[Color(0xff672e68), Color(0xff23152f)],
-      )),
-      child: SafeArea(
-          child: Column(children: <Widget>[
-        Row(children: <Widget>[
-          CloseButton(
-              color: Colors.white, onPressed: () => context.router.pop()),
-          const Spacer(),
-          const Padding(
-              padding: EdgeInsets.only(right: 20),
-              child: Text('YEAR IN LIVE    /    LINCA!',
-                  style: TextStyle(color: Colors.white70, letterSpacing: 2))),
-        ]),
-        Expanded(
-            child: Center(
-                child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    const Text('✦   BACKSTAGE PASS',
-                        style: TextStyle(color: foil, letterSpacing: 3)),
-                    const SizedBox(height: 12),
-                    Text(context.l10n.highlight_title,
-                        style: context.textTheme.displaySmall?.copyWith(
-                            color: Colors.white, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 8),
-                    Text(context.l10n.highlight_choose_year_description,
-                        style: const TextStyle(color: Colors.white)),
-                    const SizedBox(height: 28),
-                    Container(
-                        padding: const EdgeInsets.all(22),
-                        decoration: BoxDecoration(
-                            color: const Color(0xff55334f),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: const Color(0xffe7b698))),
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: <Widget>[
-                              const Row(children: <Widget>[
-                                Icon(Icons.confirmation_number_outlined,
-                                    color: foil),
-                                SizedBox(width: 10),
-                                Expanded(
-                                    child: Text('ADMIT ONE',
-                                        style: TextStyle(
-                                            color: foil, letterSpacing: 3)))
-                              ]),
-                              const Divider(height: 32, color: Colors.white30),
-                              Text(context.l10n.highlight_choose_year_target,
-                                  style:
-                                      const TextStyle(color: Colors.white70)),
-                              DropdownButtonHideUnderline(
-                                  child: DropdownButton<String>(
-                                value: years.contains(state.selectedYear)
-                                    ? state.selectedYear
-                                    : null,
-                                isExpanded: true,
-                                dropdownColor: const Color(0xff44243e),
-                                icon:
-                                    const Icon(Icons.expand_more, color: foil),
-                                style: context.textTheme.headlineMedium
-                                    ?.copyWith(
-                                        color: foil,
-                                        fontWeight: FontWeight.w900),
-                                items: years
-                                    .map((String year) =>
-                                        DropdownMenuItem<String>(
-                                            value: year,
-                                            child: Text(context.l10n
-                                                .common_year(year))))
-                                    .toList(),
-                                onChanged: (String? year) {
-                                  if (year == null) return;
-                                  logEvent(
-                                      event:
-                                          AnalyticsEvent.yearSelectSelectYear,
-                                      params: <String, Object>{
-                                        'selectedYear': year
-                                      });
-                                  viewModel.setSelectedYear(year);
-                                },
-                              )),
-                              Text(context.l10n.highlight_choose_year_message,
-                                  style:
-                                      const TextStyle(color: Colors.white70)),
-                            ])),
-                  ])),
-        ))),
-        Padding(
-            padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
-            child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: foil,
-                      foregroundColor: const Color(0xff42203c),
-                      disabledForegroundColor: Colors.white60,
-                      disabledBackgroundColor: Colors.white12,
-                      minimumSize: const Size(48, 52)),
-                  onPressed: years.contains(state.selectedYear) ? onNext : null,
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: Text(context.l10n.common_start),
-                ))),
-      ])),
+    final ColorScheme colors = context.colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        leading: CloseButton(onPressed: () => context.router.pop()),
+        title: Text(context.l10n.highlight_title),
+      ),
+      body: SafeArea(
+          top: false,
+          child: Center(
+              child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child:
+                    Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                  CircleAvatar(
+                      radius: 38,
+                      backgroundColor: colors.primaryContainer,
+                      child: Icon(Icons.auto_awesome_rounded,
+                          size: 36, color: colors.onPrimaryContainer)),
+                  const SizedBox(height: 24),
+                  Text(context.l10n.highlight_choose_year_description,
+                      textAlign: TextAlign.center,
+                      style: context.textTheme.titleLarge),
+                  const SizedBox(height: 24),
+                  InputDecorator(
+                      decoration: InputDecoration(
+                          labelText: context.l10n.highlight_choose_year_target,
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(18)),
+                          prefixIcon: Icon(Icons.calendar_month_rounded,
+                              color: colors.primary)),
+                      child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                        isExpanded: true,
+                        value: years.contains(state.selectedYear)
+                            ? state.selectedYear
+                            : null,
+                        style: context.textTheme.headlineSmall?.copyWith(
+                            color: colors.primary, fontWeight: FontWeight.bold),
+                        items: years
+                            .map((String year) => DropdownMenuItem<String>(
+                                value: year,
+                                child: Text(context.l10n.common_year(year))))
+                            .toList(),
+                        onChanged: (String? year) {
+                          if (year == null) return;
+                          logEvent(
+                              event: AnalyticsEvent.yearSelectSelectYear,
+                              params: <String, Object>{'selectedYear': year});
+                          viewModel.setSelectedYear(year);
+                        },
+                      ))),
+                  const SizedBox(height: 16),
+                  Text(
+                      years.isEmpty
+                          ? context.l10n.encore_none
+                          : context.l10n.highlight_choose_year_message,
+                      textAlign: TextAlign.center,
+                      style: context.textTheme.bodyMedium
+                          ?.copyWith(color: colors.onSurfaceVariant)),
+                  const SizedBox(height: 32),
+                  SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                              minimumSize: const Size(48, 52)),
+                          onPressed: years.contains(state.selectedYear)
+                              ? onNext
+                              : null,
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: Text(context.l10n.common_start))),
+                ])),
+          ))),
     );
   }
 }

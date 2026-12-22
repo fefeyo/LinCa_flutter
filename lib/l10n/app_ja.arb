@@ -1,4 +1,7 @@
 {
+  "encore_lifetime": "わたしの累計ライブ参戦数",
+  "encore_lifetime_groups": "グループ別・全期間",
+  "encore_swipe": "左右にスワイプして見る",
   "encore_official_only": "※ このチケットの集計には非公式イベントを含みません。",
   "encore_week": "いちばん濃かった7日間",
   "encore_groups": "グループ別・年間総括",
