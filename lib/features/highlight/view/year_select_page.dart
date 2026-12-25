@@ -112,7 +112,7 @@ class YearSelectPage extends HookConsumerWidget
                   const SizedBox(height: 16),
                   Text(
                       years.isEmpty
-                          ? context.l10n.encore_none
+                          ? 'まだ参加した公演はありません'
                           : context.l10n.highlight_choose_year_message,
                       textAlign: TextAlign.center,
                       style: context.textTheme.bodyMedium

@@ -448,6 +448,30 @@
     "priority": 10
   },
   {
+    "id": "kinjyo_maika",
+    "name": "錦上マイカ",
+    "type": "character_birthday",
+    "color": "#F79101",
+    "date": "2026-08-18T15:00:00.000Z",
+    "priority": 10
+  },
+  {
+    "id": "reisawa_aoi",
+    "name": "令沢葵",
+    "type": "character_birthday",
+    "color": "#ADCE66",
+    "date": "2026-11-06T15:00:00.000Z",
+    "priority": 10
+  },
+  {
+    "id": "shinowa_mion",
+    "name": "紫輪みおん",
+    "type": "character_birthday",
+    "color": "#635FB9",
+    "date": "2026-01-26T15:00:00.000Z",
+    "priority": 10
+  },
+  {
     "id": "yohane",
     "name": "ヨハネ",
     "type": "character_birthday",
@@ -1085,6 +1109,30 @@
     "type": "cast_birthday",
     "color": "#C8C2C6",
     "date": "2026-08-19T15:00:00.000Z",
+    "priority": 20
+  },
+  {
+    "id": "hoshimiya_jyuria",
+    "name": "星宮じゅりあ（錦上マイカ役）",
+    "type": "cast_birthday",
+    "color": "#F79101",
+    "date": "2026-04-10T15:00:00.000Z",
+    "priority": 20
+  },
+  {
+    "id": "asahi_kana",
+    "name": "朝陽花菜（令沢葵役）",
+    "type": "cast_birthday",
+    "color": "#ADCE66",
+    "date": "2026-10-07T15:00:00.000Z",
+    "priority": 20
+  },
+  {
+    "id": "yuasa_kanae",
+    "name": "湯浅かなえ（紫輪みおん役）",
+    "type": "cast_birthday",
+    "color": "#635FB9",
+    "date": "2026-08-04T15:00:00.000Z",
     "priority": 20
   },
   {

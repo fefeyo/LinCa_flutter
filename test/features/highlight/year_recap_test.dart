@@ -34,7 +34,7 @@ void main() {
       show('first', 1, 'A'),
       show('second', 5, 'B'),
       show('previous', 10, 'A', year: 2025)
-    ], 2026, DateTime(2026, 5, 5));
+    ], '2026', DateTime(2026, 5, 5));
     expect(
         recap.attended.map((RecapShow e) => e.id), <String>['first', 'second']);
     expect(recap.upcoming.single.id, 'upcoming');
@@ -44,7 +44,7 @@ void main() {
   });
   test('upcoming only has no invented attendance or rankings', () {
     final YearRecap recap =
-        YearRecap(<RecapShow>[show('plan', 12, 'A')], 2026, DateTime(2026, 1));
+        YearRecap(<RecapShow>[show('plan', 12, 'A')], '2026', DateTime(2026, 1));
     expect(recap.attended, isEmpty);
     expect(recap.peakMonths, isEmpty);
     expect(recap.topGroups, isEmpty);
@@ -63,7 +63,7 @@ void main() {
       show('b', 2, 'B'),
       show('c', 3, 'C'),
       show('future', 12, 'A')
-    ], 2026, DateTime(2026, 6));
+    ], '2026', DateTime(2026, 6));
     final Map<ParticipationType, ({int count, double? fraction})> mix =
         recap.participationMix(<String, ParticipationType?>{
       'a': ParticipationType.onSite,
@@ -87,7 +87,7 @@ void main() {
       dated('3', 2, 4, 'B'),
       dated('4', 2, 5, ''),
       dated('future', 12, 2, 'B'),
-    ], 2026, DateTime(2026, 3));
+    ], '2026', DateTime(2026, 3));
     expect(recap.peakWeek, (
       start: DateTime.utc(2026, 1, 29),
       end: DateTime.utc(2026, 2, 4),

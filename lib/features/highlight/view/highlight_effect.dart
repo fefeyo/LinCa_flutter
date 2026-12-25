@@ -35,7 +35,7 @@ class HighlightMonth extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Lottie.asset(
-        'assets/lottie/live_ticket_calendar.json',
+        'assets/lottie/calendar_flip.json',
         repeat: false,
         fit: BoxFit.contain,
         frameBuilder: (BuildContext context, Widget child,
