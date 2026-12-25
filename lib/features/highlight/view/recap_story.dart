@@ -61,6 +61,7 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
       if (!mounted || data == null) return;
       await SharePlus.instance.share(
         ShareParams(
+          text: context.l10n.common_hashtag,
           files: <XFile>[
             XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png'),
           ],
@@ -145,7 +146,7 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         if (live.isNotEmpty) {
           hero = live.first.title;
           cover = events[live.first.id]?.event.displayImageUrl;
-          details.add((date(live.first.date), ''));
+          details.add((date(live.first.date), l.highlight_2_subtitle));
         }
       case 2:
         if (months.isNotEmpty) {
@@ -171,10 +172,14 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         if (ranked.isNotEmpty) {
           final int best = counts[ranked.first.slug]!;
           hero = ranked.first.name;
-          final RecapShow latest = live.lastWhere(
-            (RecapShow s) => events[s.id]!.group.seriesTag == ranked.first.slug,
-          );
-          cover = events[latest.id]!.event.displayImageUrl;
+          final List<String> covers = <String>{
+            for (final RecapShow show in live)
+              if (events[show.id]!.group.seriesTag == ranked.first.slug)
+                events[show.id]!.event.displayImageUrl.trim(),
+          }.where((String url) => url.isNotEmpty).toList();
+          if (covers.isNotEmpty) {
+            cover = covers[Random(_coverSeed).nextInt(covers.length)];
+          }
           details.add((count(best), l.highlight_4_subtitle));
           final String tied = ranked
               .skip(1)
@@ -189,7 +194,7 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
         if (last != null) {
           hero = last.title;
           cover = events[last.id]?.event.displayImageUrl;
-          details.add((date(last.date), ''));
+          details.add((date(last.date), l.highlight_5_subtitle));
         }
     }
     const List<ui.Color> colors = <Color>[
@@ -240,11 +245,6 @@ class _RecapStoryState extends ConsumerState<RecapStory> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Text(
-                  year,
-                  style: white.copyWith(letterSpacing: 2),
-                ),
-                const SizedBox(height: 32),
                 Text(
                   titles[page],
                   style: white.copyWith(

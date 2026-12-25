@@ -104,9 +104,6 @@ class LiveTicket extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          if (year != null)
-            Text(year!, style: white.copyWith(letterSpacing: 2)),
-          const SizedBox(height: 16),
           Text(
             year == null
                 ? l.my_linca_highlight_title
@@ -183,6 +180,14 @@ class LiveTicket extends ConsumerWidget {
                 ],
               ),
             ),
+          if (year != null) ...<Widget>[
+            const SizedBox(height: 18),
+            Text(
+              l.highlight_generated_sign,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ],
         ],
       ),
     );

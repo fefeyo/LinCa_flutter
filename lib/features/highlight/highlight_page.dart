@@ -18,7 +18,7 @@ class HighlightPage extends HookConsumerWidget with EventAnalyticsManager {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final PageController pageController = usePageController();
-    final ValueNotifier<int> currentPage = useState(0);
+    final ValueNotifier<int> currentPage = useState(-1);
 
     final ValueNotifier<bool> starting = useState(false);
     final bool reduced = MediaQuery.disableAnimationsOf(context);
@@ -28,39 +28,34 @@ class HighlightPage extends HookConsumerWidget with EventAnalyticsManager {
     );
 
     void start() {
-      if (!pageController.hasClients || opening.isAnimating) return;
-      if (reduced) {
-        pageController.jumpToPage(1);
-      } else {
+      if (currentPage.value != -1) return;
+      logEvent(event: AnalyticsEvent.highlightNextClick);
+      currentPage.value = 0;
+      if (!reduced) {
         starting.value = true;
         opening.forward(from: 0);
-        pageController.animateToPage(1,
-            duration: const Duration(milliseconds: 450),
-            curve: Curves.easeOutCubic);
       }
     }
+
+    if (currentPage.value == -1) return YearSelectPage(onNext: start);
 
     return Scaffold(
       body: PageView(
         controller: pageController,
-        physics: currentPage.value == 0
-            ? const NeverScrollableScrollPhysics()
-            : const PageScrollPhysics(),
         onPageChanged: (int page) {
           logEvent(
               event: page > currentPage.value
                   ? AnalyticsEvent.highlightNextClick
                   : AnalyticsEvent.highlightBackClick);
-          if (page != 1) starting.value = false;
+          if (page != 0) starting.value = false;
           currentPage.value = page;
         },
         children: <Widget>[
-          YearSelectPage(onNext: start),
           AnimatedBuilder(
               animation: opening,
               child: RecapStory(
                   chapter: 0,
-                  active: currentPage.value == 1,
+                  active: currentPage.value == 0,
                   opening: starting.value),
               builder: (BuildContext context, Widget? child) {
                 final double t = reduced ? 1 : opening.value;
@@ -75,7 +70,7 @@ class HighlightPage extends HookConsumerWidget with EventAnalyticsManager {
               }),
           for (int chapter = 1; chapter < RecapStory.chapterCount; chapter++)
             RecapStory(
-                chapter: chapter, active: currentPage.value == chapter + 1),
+                chapter: chapter, active: currentPage.value == chapter),
         ],
       ),
     );
