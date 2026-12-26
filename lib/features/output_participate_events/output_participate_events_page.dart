@@ -6,6 +6,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
@@ -160,11 +161,12 @@ class OutputParticipateEventsPage extends HookConsumerWidget {
     BuildContext context,
     Uint8List pngBytes,
   ) async {
-    // Android 権限
+    // Android 10+ saves app-generated images through MediaStore.
     if (Theme.of(context).platform == TargetPlatform.android) {
-      final PermissionStatus status = await Permission.photos.request();
-
-      if (!status.isGranted) {
+      const MethodChannel gallery = MethodChannel('com.fefeyo.linca/gallery');
+      final bool? legacy =
+          await gallery.invokeMethod<bool>('requiresLegacyWrite');
+      if (legacy == true && !(await Permission.storage.request()).isGranted) {
         if (!context.mounted) return;
         context.showErrorSnackBar(
             message: context.l10n.picture_save_permission_disabled);
