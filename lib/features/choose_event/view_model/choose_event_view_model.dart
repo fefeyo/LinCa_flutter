@@ -1,5 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/legacy.dart';
 import 'package:linca_otaku_support/core/utils/linca_event_extension.dart';
+import '../../../core/utils/event_filter.dart';
 import '../../../core/constants/event_type.dart';
 import '../../../core/models/filter_settings.dart';
 import '../../../core/models/linca_event.dart';
@@ -8,7 +10,7 @@ import '../../../core/network/model/participation_info.dart';
 import '../../../core/network/providers.dart';
 import '../data/choose_event_state.dart';
 
-final AutoDisposeStateNotifierProvider<ChooseEventViewModel, ChooseEventState>
+final StateNotifierProvider<ChooseEventViewModel, ChooseEventState>
     chooseEventViewModelProvider =
     StateNotifierProvider.autoDispose<ChooseEventViewModel, ChooseEventState>(
         (Ref ref) {
@@ -19,7 +21,8 @@ final AutoDisposeStateNotifierProvider<ChooseEventViewModel, ChooseEventState>
           .value
           ?.where((LincaEvent event) =>
               (event.event as UnOfficialEvent).visibility == true)
-          .toList().sortWithDisplayOrder() ??
+          .toList()
+          .sortWithDisplayOrder() ??
       <LincaEvent>[];
   final List<ParticipationInfo> participations =
       ref.read(participationControllerProvider).value ?? <ParticipationInfo>[];
@@ -58,7 +61,7 @@ class ChooseEventViewModel extends StateNotifier<ChooseEventState> {
   ChooseEventViewModel(
     this.ref,
     List<LincaEvent> initialEvents,
-    final List<ParticipationInfo> participations,
+    List<ParticipationInfo> participations,
   ) : super(
           ChooseEventState(
             initialEvents: initialEvents,
@@ -70,30 +73,15 @@ class ChooseEventViewModel extends StateNotifier<ChooseEventState> {
   final Ref ref;
 
   void setEventType(EventType eventType) {
-    final List<LincaEvent> events =
-        state.initialEvents.where((LincaEvent event) {
-      if (eventType == EventType.official) {
-        return event.event is OfficialEvent;
-      }
-      if (eventType == EventType.unofficial) {
-        return event.event is UnOfficialEvent;
-      }
-      return true;
-    }).toList();
     state = state.copyWith(
-      sortedEvents: events,
+      sortedEvents: sortEvents(state.initialEvents, state.filterSettings,
+          eventType: eventType),
       eventType: eventType,
     );
   }
 
   void setKeyword(String keyword) {
-    final FilterSettings filterSettings =
-        state.filterSettings.copyWith(keyword: keyword);
-
-    state = state.copyWith(
-      filterSettings: filterSettings,
-      sortedEvents: sortEvents(state.initialEvents, filterSettings),
-    );
+    setFilterSettings(state.filterSettings.copyWith(keyword: keyword));
   }
 
   void setFilterSettings(FilterSettings filterSettings) {
@@ -104,48 +92,34 @@ class ChooseEventViewModel extends StateNotifier<ChooseEventState> {
   }
 
   List<LincaEvent> sortEvents(
-      List<LincaEvent> initialEvents, FilterSettings filterSettings) {
+      List<LincaEvent> initialEvents, FilterSettings filterSettings,
+      {EventType? eventType, List<ParticipationInfo>? participations}) {
+    final EventType? type = eventType ?? state.eventType;
     List<LincaEvent> sortedEvents = initialEvents.where((LincaEvent event) {
-      if (state.eventType == EventType.official) {
+      if (type == EventType.official) {
         return event.event is OfficialEvent;
       }
-      if (state.eventType == EventType.unofficial) {
+      if (type == EventType.unofficial) {
         return event.event is UnOfficialEvent;
       }
       return true;
     }).toList();
 
     if (filterSettings.isHiddenParticipationEvent) {
-      sortedEvents = sortedEvents.filterOnlyNotPaticipationEvent(
-        allEvents: initialEvents,
-        participations: state.participations,
-      );
+      sortedEvents = sortedEvents
+          .excludingAddedEvents(participations ?? state.participations);
     }
 
-    sortedEvents = sortedEvents
-        .filterWithPeriod(
-          startDate: filterSettings.startDate,
-          endDate: filterSettings.endDate,
-        )
-        .filterWithTag(filterSettings.typeTags)
-        .filterWithTag(filterSettings.seriesTags)
-        .filterWithKeyword(filterSettings.keyword)
-        .sortWithDisplayOrder(displayOrder: filterSettings.displayOrder);
-
-    return sortedEvents;
+    return sortedEvents.applyFilterSettings(filterSettings);
   }
 
   void updateParticipations(List<ParticipationInfo> newParticipations) {
-    List<LincaEvent> sortedEvents = state.sortedEvents;
-    if (state.filterSettings.isHiddenParticipationEvent) {
-      sortedEvents = sortedEvents.filterOnlyNotPaticipationEvent(
-        allEvents: state.initialEvents,
-        participations: newParticipations,
-      );
-    }
     state = state.copyWith(
       participations: newParticipations,
-      sortedEvents: sortedEvents,
+      sortedEvents: state.filterSettings.isHiddenParticipationEvent
+          ? sortEvents(state.initialEvents, state.filterSettings,
+              participations: newParticipations)
+          : state.sortedEvents,
     );
   }
 

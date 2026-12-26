@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:linca_otaku_support/core/widgets/common/linca_interaction.dart';
 
 class FlipCard extends HookConsumerWidget {
   const FlipCard({
@@ -17,35 +18,44 @@ class FlipCard extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final bool reducedMotion = MediaQuery.disableAnimationsOf(context);
     final TickerProvider vsync = useSingleTickerProvider();
     final AnimationController controller = useAnimationController(
       vsync: vsync,
-      duration: const Duration(milliseconds: 500),
+      duration: lincaMotionDuration(context, const Duration(milliseconds: 440)),
+      initialValue: isFront ? 0 : 1,
     );
 
-    // final ValueNotifier<bool> isFrontNotifier = useState(isFront);
-
-    // flipアニメーション
     useEffect(() {
-      if (isFront) {
+      if (reducedMotion) {
+        controller.value = isFront ? 0 : 1;
+      } else if (isFront) {
         controller.reverse();
       } else {
         controller.forward();
       }
-      // isFrontNotifier.value = isFront;
       return null;
-    }, <Object?>[isFront]);
+    }, <Object?>[isFront, reducedMotion]);
 
+    // Bound the near edge's perspective magnification at every angle.
+    const double depth = .14;
+    final double perspective =
+        2 * depth / max(1.0, MediaQuery.sizeOf(context).width);
     return AnimatedBuilder(
       animation: controller,
       builder: (BuildContext context, Widget? child) {
-        final double angle = controller.value * pi;
-        final bool isBackVisible = controller.value >= 0.5;
+        final double progress =
+            Curves.easeInOutCubic.transform(controller.value);
+        final double angle = progress * pi;
+        final bool isBackVisible = progress >= 0.5;
 
+        final double fit = 1 - depth * sin(angle).abs();
         return Transform(
           alignment: Alignment.center,
           transform: Matrix4.identity()
-            ..setEntry(3, 2, 0.001)
+            ..setEntry(0, 0, fit)
+            ..setEntry(1, 1, fit)
+            ..setEntry(3, 2, perspective)
             ..rotateY(angle),
           child: isBackVisible
               ? Transform(

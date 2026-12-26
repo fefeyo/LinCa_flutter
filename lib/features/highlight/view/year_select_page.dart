@@ -13,6 +13,7 @@ import 'package:linca_otaku_support/features/highlight/data/highlight_state.dart
 import 'package:linca_otaku_support/features/highlight/view_model/highlight_view_model.dart';
 
 import '../../../core/models/linca_event.dart';
+import '../../../core/constants/participation_type.dart';
 
 class YearSelectPage extends HookConsumerWidget
     with ScreenAnalyticsManager, EventAnalyticsManager {
@@ -30,11 +31,14 @@ class YearSelectPage extends HookConsumerWidget
     final HighlightState state = ref.watch(highlightViewModelProvider);
     final HighlightViewModel viewModel =
         ref.read(highlightViewModelProvider.notifier);
-    final List<LincaEvent> participatedEvents = state.allEvents
-        .where(
-          (LincaEvent event) => state.participations.hasEventId(event.event.id),
-        )
-        .toList();
+    final List<LincaEvent> participatedEvents = state.allEvents.where(
+      (LincaEvent event) {
+        final ParticipationType? type = state.participations
+            .getByEventId(event.event.id)
+            ?.participationType;
+        return type != null && type != ParticipationType.absent;
+      },
+    ).toList();
 
     useEffect(() {
       Future<void>.microtask(() async {
@@ -45,138 +49,87 @@ class YearSelectPage extends HookConsumerWidget
         }
       });
       return null;
-    }, const <Object?>[]);
+    }, <Object?>[
+      viewModel,
+      state.selectedYear,
+      participatedEvents.selectableYears.firstOrNull
+    ]);
 
-    return Stack(
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.all(16),
+    final List<String> years = participatedEvents.selectableYears;
+    final ColorScheme colors = context.colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        leading: CloseButton(onPressed: () => context.router.pop()),
+        title: Text(context.l10n.highlight_title),
+      ),
+      body: SafeArea(
+          top: false,
           child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                // タイトル
-                Text(
-                  context.l10n.highlight_title,
-                  style: context.textTheme.headlineLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                Text(
-                  context.l10n.highlight_choose_year_description,
-                  style: context.textTheme.titleMedium?.copyWith(
-                    color: context.colorScheme.onSurface.withValues(alpha: 0.7),
-                  ),
-                ),
-
-                const SizedBox(height: 32),
-
-                // 年選択カード
-                SizedBox(
-                  width: double.infinity,
-                  child: Card(
-                    elevation: 6,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: <Widget>[
-                          Text(
-                            context.l10n.highlight_choose_year_target,
-                            style: context.textTheme.titleSmall?.copyWith(
-                              color: context.colorScheme.onSurface
-                                  .withValues(alpha: 0.6),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              value: state.selectedYear.isEmpty
-                                  ? null
-                                  : state.selectedYear,
-                              isDense: false,
-                              style: context.textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: context.colorScheme.primary,
-                              ),
-                              icon: const Icon(Icons.expand_more),
-                              items: participatedEvents.selectableYears
-                                  .map(
-                                    (String year) => DropdownMenuItem<String>(
-                                      value: year,
-                                      child:
-                                          Text(context.l10n.common_year(year)),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (String? year) {
-                                logEvent(
-                                  event: AnalyticsEvent.yearSelectSelectYear,
-                                  params: <String, Object>{
-                                    'selectedYear': year ?? 'no value selected'
-                                  },
-                                );
-
-                                if (year != null) {
-                                  viewModel.setSelectedYear(year);
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            context.l10n.highlight_choose_year_message,
-                            style: context.textTheme.bodyMedium?.copyWith(
-                              color: context.colorScheme.onSurface
-                                  .withValues(alpha: 0.6),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        // 閉じるボタン
-        Positioned(
-          top: 0,
-          left: 0,
-          child: CloseButton(
-            onPressed: () => context.router.pop(),
-          ),
-        ),
-
-        // 下部ボタン
-        Positioned(
-          left: 24,
-          right: 24,
-          bottom: 16,
-          child: ElevatedButton(
-            onPressed: state.selectedYear.isNotEmpty ? onNext : null,
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: Text(
-              context.l10n.common_start,
-              style: context.textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
-      ],
+              child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child:
+                    Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                  CircleAvatar(
+                      radius: 38,
+                      backgroundColor: colors.primaryContainer,
+                      child: Icon(Icons.auto_awesome_rounded,
+                          size: 36, color: colors.onPrimaryContainer)),
+                  const SizedBox(height: 24),
+                  Text(context.l10n.highlight_choose_year_description,
+                      textAlign: TextAlign.center,
+                      style: context.textTheme.titleLarge),
+                  const SizedBox(height: 24),
+                  InputDecorator(
+                      decoration: InputDecoration(
+                          labelText: context.l10n.highlight_choose_year_target,
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(18)),
+                          prefixIcon: Icon(Icons.calendar_month_rounded,
+                              color: colors.primary)),
+                      child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                        isExpanded: true,
+                        value: years.contains(state.selectedYear)
+                            ? state.selectedYear
+                            : null,
+                        style: context.textTheme.headlineSmall?.copyWith(
+                            color: colors.primary, fontWeight: FontWeight.bold),
+                        items: years
+                            .map((String year) => DropdownMenuItem<String>(
+                                value: year,
+                                child: Text(context.l10n.common_year(year))))
+                            .toList(),
+                        onChanged: (String? year) {
+                          if (year == null) return;
+                          logEvent(
+                              event: AnalyticsEvent.yearSelectSelectYear,
+                              params: <String, Object>{'selectedYear': year});
+                          viewModel.setSelectedYear(year);
+                        },
+                      ))),
+                  const SizedBox(height: 16),
+                  Text(
+                      years.isEmpty
+                          ? 'まだ参加した公演はありません'
+                          : context.l10n.highlight_choose_year_message,
+                      textAlign: TextAlign.center,
+                      style: context.textTheme.bodyMedium
+                          ?.copyWith(color: colors.onSurfaceVariant)),
+                  const SizedBox(height: 32),
+                  SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                              minimumSize: const Size(48, 52)),
+                          onPressed: years.contains(state.selectedYear)
+                              ? onNext
+                              : null,
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: Text(context.l10n.common_start))),
+                ])),
+          ))),
     );
   }
 }

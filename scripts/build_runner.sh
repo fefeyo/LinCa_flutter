@@ -5,6 +5,6 @@ set -e
 
 echo "🏗️ Running build_runner..."
 
-flutter pub run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 
 echo "✅ build_runner build completed."

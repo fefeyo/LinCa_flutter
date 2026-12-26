@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/legacy.dart';
 import 'package:linca_otaku_support/core/network/providers.dart';
 import '../../../core/models/favorite_badges.dart';
 import '../../../core/models/linca_user.dart';

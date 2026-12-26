@@ -1,13 +1,5 @@
 {
   "@@locale": "en",
-  "common_year": "common_year",
-  "@common_year": {
-    "placeholders": {
-      "year": {
-        "type": "String"
-      }
-    }
-  },
   "common_count": "common_count",
   "@common_count": {
     "placeholders": {
@@ -31,7 +23,6 @@
   "common_cancel": "common_cancel",
   "common_ok": "common_ok",
   "common_next": "next",
-  "common_start": "start",
   "common_finish": "Finish",
   "common_skip": "Skip",
   "common_determination": "common_determination",
@@ -39,10 +30,7 @@
   "common_no_selected": "common_no_selected",
   "common_today": "common_today",
   "common_event": "Event",
-  "common_official_event": "common_official_event",
-  "common_original_event": "common_original_event",
   "common_linca_card": "LinCaCard",
-  "common_hashtag": "#LinCa",
   "common_save_suceeded": "Event saved",
   "menu_title": "Menu",
   "my_event_title": "MyEvent",
@@ -54,11 +42,7 @@
   "acquired_badges_title": "AcquiredBadges",
   "created_events_title": "CreatedEvents",
   "created_events_empty": "NoCreatedEvents",
-  "app_settings_title": "AppSettings",
   "delete_account_title": "DeleteMyAccount",
-  "participation_on_site": "On-site",
-  "participation_streaming": "Streaming",
-  "participation_live_viewing": "Live Viewing",
   "participation_absent": "Absent",
   "participation_planned": "Planned",
   "event_canceled": "Event Canceled",
@@ -246,29 +230,6 @@
   "etc_title": "etc_title",
   "privacy_policy_title": "privacy_policy_title",
   "privacy_policy_url": "privacy_policy_url",
-  "highlight_title": "highlight_title",
-  "highlight_choose_year_description": "highlight_choose_year_message_top",
-  "highlight_choose_year_target": "highlight_choose_year_target",
-  "highlight_choose_year_message": "highlight_choose_year_message_bottom",
-  "highlight_total_title": "highlight_total_title",
-  "@highlight_total_title": {
-    "placeholders": {
-      "year": {
-        "type": "String"
-      }
-    }
-  },
-  "highlight_series_breakdown_title": "highlight_series_breakdown_title",
-  "@highlight_series_breakdown_title": {
-    "placeholders": {
-      "year": {
-        "type": "String"
-      }
-    }
-  },
-  "highlight_series_breakdown_subtitle": "highlight_series_breakdown_subtitle",
-  "highlight_generated_sign": "highlight_print_sign",
-  "highlight_end": "highlight_end",
   "event_calendar_birthday": "calendar_birthday",
   "@event_calendar_birthday": {
     "placeholders": {
@@ -343,5 +304,96 @@
   "inquiry_title": "inquiry_title",
   "inquiry_url": "inquiry_url",
   "push_notifications_title_check_in": "",
-  "push_notifications_title_not_check_in": ""
+  "push_notifications_title_not_check_in": "",
+  "highlight_title": "highlight_title",
+  "highlight_choose_year_description": "highlight_choose_year_message_top",
+  "highlight_choose_year_target": "highlight_choose_year_target",
+  "highlight_choose_year_message": "highlight_choose_year_message_bottom",
+  "common_start": "start",
+  "highlight_total_title": "highlight_total_title",
+  "@highlight_total_title": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "highlight_series_breakdown_title": "highlight_series_breakdown_title",
+  "@highlight_series_breakdown_title": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "highlight_series_breakdown_subtitle": "highlight_series_breakdown_subtitle",
+  "highlight_end": "highlight_end",
+  "common_year": "common_year",
+  "@common_year": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "common_stage_count": "common_stage_count",
+  "@common_stage_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "highlight_swipe": "highlight_swipe",
+  "highlight_1_title": "highlight_1_title",
+  "@highlight_1_title": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "common_official_event": "common_official_event",
+  "common_original_event": "common_original_event",
+  "highlight_2_title": "highlight_2_title",
+  "@highlight_2_title": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "highlight_2_subtitle": "Event date",
+  "highlight_3_title": "highlight_3_title",
+  "highlight_3_subtitle": "highlight_3_subtitle",
+  "highlight_3_same_rate": "highlight_3_same_rate",
+  "highlight_4_title": "highlight_4_title",
+  "highlight_4_subtitle": "highlight_4_subtitle",
+  "highlight_4_same_rate": "highlight_4_same_rate",
+  "highlight_5_title": "highlight_5_title",
+  "@highlight_5_title": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "highlight_5_subtitle": "Event date",
+  "highlight_6_title": "highlight_6_title",
+  "@highlight_6_title": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "highlight_6_subtitle": "highlight_6_subtitle",
+  "participation_on_site": "On-site",
+  "participation_streaming": "Streaming",
+  "participation_live_viewing": "Live Viewing",
+  "highlight_generated_sign": "Generated by LinCa!",
+  "highlight_share": "highlight_share",
+  "common_hashtag": "#LinCa",
+  "my_linca_highlight_title": "my_linca_highlight_title",
+  "my_linca_highlight_subtitle": "my_linca_highlight_subtitle"
 }

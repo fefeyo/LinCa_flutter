@@ -1,4 +1,5 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/legacy.dart';
 import 'package:linca_otaku_support/core/constants/participation_type.dart';
 import 'package:linca_otaku_support/core/utils/participation_extension.dart';
 import '../../../core/models/linca_event.dart';
@@ -41,7 +42,8 @@ class HighlightViewModel extends StateNotifier<HighlightState> {
         state.allEvents.where((LincaEvent lincaEvent) {
       final ParticipationInfo? participationInfo =
           state.participations.getByEventId(lincaEvent.event.id);
-      if (participationInfo?.participationType == ParticipationType.absent) {
+      if (participationInfo?.participationType == null ||
+          participationInfo?.participationType == ParticipationType.absent) {
         return false;
       }
       final DateTime? eventDate = lincaEvent.event.date;
