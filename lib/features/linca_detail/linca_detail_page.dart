@@ -1,3 +1,4 @@
+import '../../core/models/linca_event.dart';
 import 'package:flutter/material.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import 'package:linca_otaku_support/features/linca_detail/data/linca_detail_stat
 import 'package:linca_otaku_support/features/linca_detail/view_model/linca_detail_view_model.dart';
 
 import '../../core/widgets/common/flip_card.dart';
+import '../../core/auth/providers.dart';
 import '../my_page/view/linca_vertical.dart';
 import '../my_page/view/linca_vertical_back.dart';
 
@@ -25,6 +27,8 @@ class LincaDetailPage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    final bool ownCard = lincaUser.user.id.isNotEmpty &&
+        lincaUser.user.id == ref.watch(uidProvider);
     final LincaDetailState state = ref.watch(lincaDetailViewModelProvider);
     final LincaDetailViewModel viewModel =
         ref.read(lincaDetailViewModelProvider.notifier);
@@ -32,25 +36,28 @@ class LincaDetailPage extends HookConsumerWidget {
 
     useEffect(() {
       Future<void>.microtask(() {
-        viewModel.setUpcomingEvent(lincaUser.user.id);
+        if (ownCard) viewModel.setUpcomingEvent(lincaUser.user.id);
       });
 
       return null;
-    }, const <Object?>[]);
+    }, <Object?>[ownCard, viewModel]);
 
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           child: Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
             children: <Widget>[
               FlipCard(
                 front: LincaVertical(
                   lincaUser: lincaUser,
-                  upcomingEvents: state.upcomingEvents,
+                  upcomingEvents:
+                      ownCard ? state.upcomingEvents : const <LincaEvent>[],
                   isFullScreen: true,
                   animationTag: animationTag,
-                  onClickFlip: () => isFront.value = !isFront.value,
+                  onClickFlip: ownCard ? () => isFront.value = false : null,
                   onClickClose: () {
                     SystemChrome.setEnabledSystemUIMode(
                         SystemUiMode.edgeToEdge);
@@ -58,7 +65,6 @@ class LincaDetailPage extends HookConsumerWidget {
                   },
                 ),
                 back: LincaVerticalBack(
-                  participationEvents: state.participationEvents,
                   animationTag: animationTag,
                   onClickFlip: () => isFront.value = !isFront.value,
                   onClickClose: () {
@@ -67,7 +73,7 @@ class LincaDetailPage extends HookConsumerWidget {
                     context.router.pop();
                   },
                 ),
-                isFront: isFront.value,
+                isFront: !ownCard || isFront.value,
               ),
             ],
           ),

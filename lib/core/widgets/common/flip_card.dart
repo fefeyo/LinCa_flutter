@@ -37,6 +37,10 @@ class FlipCard extends HookConsumerWidget {
       return null;
     }, <Object?>[isFront, reducedMotion]);
 
+    // Bound the near edge's perspective magnification at every angle.
+    const double depth = .14;
+    final double perspective =
+        2 * depth / max(1.0, MediaQuery.sizeOf(context).width);
     return AnimatedBuilder(
       animation: controller,
       builder: (BuildContext context, Widget? child) {
@@ -45,10 +49,13 @@ class FlipCard extends HookConsumerWidget {
         final double angle = progress * pi;
         final bool isBackVisible = progress >= 0.5;
 
+        final double fit = 1 - depth * sin(angle).abs();
         return Transform(
           alignment: Alignment.center,
           transform: Matrix4.identity()
-            ..setEntry(3, 2, 0.001)
+            ..setEntry(0, 0, fit)
+            ..setEntry(1, 1, fit)
+            ..setEntry(3, 2, perspective)
             ..rotateY(angle),
           child: isBackVisible
               ? Transform(

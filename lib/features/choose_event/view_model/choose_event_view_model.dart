@@ -73,18 +73,9 @@ class ChooseEventViewModel extends StateNotifier<ChooseEventState> {
   final Ref ref;
 
   void setEventType(EventType eventType) {
-    final List<LincaEvent> events =
-        state.initialEvents.where((LincaEvent event) {
-      if (eventType == EventType.official) {
-        return event.event is OfficialEvent;
-      }
-      if (eventType == EventType.unofficial) {
-        return event.event is UnOfficialEvent;
-      }
-      return true;
-    }).toList();
     state = state.copyWith(
-      sortedEvents: events,
+      sortedEvents: sortEvents(state.initialEvents, state.filterSettings,
+          eventType: eventType),
       eventType: eventType,
     );
   }
@@ -101,38 +92,34 @@ class ChooseEventViewModel extends StateNotifier<ChooseEventState> {
   }
 
   List<LincaEvent> sortEvents(
-      List<LincaEvent> initialEvents, FilterSettings filterSettings) {
+      List<LincaEvent> initialEvents, FilterSettings filterSettings,
+      {EventType? eventType, List<ParticipationInfo>? participations}) {
+    final EventType? type = eventType ?? state.eventType;
     List<LincaEvent> sortedEvents = initialEvents.where((LincaEvent event) {
-      if (state.eventType == EventType.official) {
+      if (type == EventType.official) {
         return event.event is OfficialEvent;
       }
-      if (state.eventType == EventType.unofficial) {
+      if (type == EventType.unofficial) {
         return event.event is UnOfficialEvent;
       }
       return true;
     }).toList();
 
     if (filterSettings.isHiddenParticipationEvent) {
-      sortedEvents = sortedEvents.filterOnlyNotPaticipationEvent(
-        allEvents: initialEvents,
-        participations: state.participations,
-      );
+      sortedEvents = sortedEvents
+          .excludingAddedEvents(participations ?? state.participations);
     }
 
     return sortedEvents.applyFilterSettings(filterSettings);
   }
 
   void updateParticipations(List<ParticipationInfo> newParticipations) {
-    List<LincaEvent> sortedEvents = state.sortedEvents;
-    if (state.filterSettings.isHiddenParticipationEvent) {
-      sortedEvents = sortedEvents.filterOnlyNotPaticipationEvent(
-        allEvents: state.initialEvents,
-        participations: newParticipations,
-      );
-    }
     state = state.copyWith(
       participations: newParticipations,
-      sortedEvents: sortedEvents,
+      sortedEvents: state.filterSettings.isHiddenParticipationEvent
+          ? sortEvents(state.initialEvents, state.filterSettings,
+              participations: newParticipations)
+          : state.sortedEvents,
     );
   }
 

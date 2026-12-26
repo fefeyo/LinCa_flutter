@@ -148,23 +148,10 @@ extension LincaEventsExtension on List<LincaEvent> {
     return sortedEvents;
   }
 
-  List<LincaEvent> filterOnlyNotPaticipationEvent({
-    required List<LincaEvent> allEvents,
-    required List<ParticipationInfo> participations,
-  }) {
-    List<LincaEvent> sortedEvents = List<LincaEvent>.of(this);
-    if (participations.isNotEmpty) {
-      sortedEvents = where(
-        (LincaEvent event) => !allEvents.any(
-          (LincaEvent lincaEvent) => participations.any(
-            (ParticipationInfo participationInfo) =>
-                participationInfo.eventId == lincaEvent.event.id,
-          ),
-        ),
-      ).toList();
-    }
-
-    return sortedEvents;
+  List<LincaEvent> excludingAddedEvents(List<ParticipationInfo> records) {
+    final Set<String> addedIds =
+        records.map((ParticipationInfo p) => p.eventId).toSet();
+    return where((LincaEvent e) => !addedIds.contains(e.event.id)).toList();
   }
 
   List<LincaEvent> filterWithPeriod({

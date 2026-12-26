@@ -4,11 +4,15 @@ import '../../../core/constants/participation_type.dart';
 typedef RecapShow = ({String id, String title, DateTime date, String group});
 
 class YearRecap {
-  YearRecap(Iterable<RecapShow> shows, int year, DateTime now) {
+  YearRecap(Iterable<RecapShow> shows, String? year, DateTime now) {
     final DateTime today = DateTime(now.year, now.month, now.day);
     final Set<String> seen = <String>{};
+    final int? selectedYear = int.tryParse(year ?? '');
     for (final RecapShow show in shows) {
-      if (show.date.year != year || !seen.add(show.id)) continue;
+      if ((selectedYear != null && show.date.year != selectedYear) ||
+          !seen.add(show.id)) {
+        continue;
+      }
       final DateTime day =
           DateTime(show.date.year, show.date.month, show.date.day);
       (day.isAfter(today) ? upcoming : attended).add(show);

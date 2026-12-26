@@ -212,7 +212,7 @@ class LincaVertical extends HookConsumerWidget {
                   onClose: () => onClickClose?.call(),
                 ),
               ),
-            if (isFullScreen)
+            if (isFullScreen && onClickFlip != null)
               Positioned(
                 bottom: 16,
                 right: 16,
