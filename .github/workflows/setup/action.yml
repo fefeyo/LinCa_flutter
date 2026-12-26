@@ -23,15 +23,10 @@ runs:
         restore-keys: |
           build-pubspec-
 
-    - name: Cache build runner
-      uses: actions/cache@v4
-      with:
-        path: |
-          **/.dart_tool/build
-        key: build-runner-${{ hashFiles('**/asset_graph.json') }}-${{ hashFiles('**/pubspec.lock') }}
-        restore-keys: |
-          build-runner-
-
+    # Each checkout starts without generated sources. Do not restore the
+    # build_runner graph independently of the files it describes.
     - name: Initialize
       shell: bash
-      run: make init
+      run: |
+        make init
+        test -s lib/core/asset_gen/assets.gen.dart
